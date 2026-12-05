@@ -1,0 +1,51 @@
+\section{Conclusiones y limitaciones}\label{s:sec:conclusiones}
+
+Esta sección solo resume lo demostrado o medido en las anteriores.
+
+\subsection{Qué quedó demostrado}\label{s:8.demostrado}
+
+\begin{itemize}
+\item \textbf{Dureza.} P1-DEC es NP-completo en sentido débil (sección \ref{s:12}). P2-DEC es NP-completo en sentido fuerte (sección \ref{s:13}); V1-DEC es NP-completo (sección \ref{s:v1dureza}); V2-DEC es NP-completo en sentido fuerte (sección \ref{s:14}). V3-DEC es NP-completo y contiene a P1 (sección \ref{s:14v3}). Los enunciados sobre dureza fuerte usan el criterio de la sección \ref{s:13.6}, cuya referencia está marcada para verificar.
+\item \textbf{Algoritmos exactos.} La DP de P1 es correcta y cuesta $\Theta (n\cdot B)$, pseudo-polinomial (sección \ref{s:16}). Se dedujo el costo de las fuerzas brutas de P1 y P2 (secciones \ref{s:17} y \ref{s:17.2}). En V2 basta gastar $a^{*}$ en auditoría (sección \ref{s:27.3}), y el algoritmo exacto cuesta $\Theta (2^{r} + \sigma  + \alpha N + n(B_{c} - a^{*} + 1))$ (sección \ref{s:27.4}). En V3, $L(A)$ se calcula en $\Theta (n + m)$ y acelerar fuera de toda ruta crítica no reduce la duración (secciones \ref{s:28.2} y \ref{s:28.3}).
+\item \textbf{Voraz de cobertura.} Siempre termina con una cobertura válida si la instancia es factible (sección \ref{s:19.2}); cuesta $\Theta (r + k\cdot (N + \sigma ))$ (sección \ref{s:19.3}); usa a lo sumo $H(\Delta )\cdot \mathrm{OPT}$ candidatos (sección \ref{s:20}). Con costos y la regla de razón mínima, $a(C) \le  H(\Delta )\cdot a^{*}$, y la familia de la sección \ref{s:26.4} muestra que la razón se acerca a $H(\Delta )$ con $\Delta  = r$ creciente.
+\item \textbf{Heurísticas.} La heurística por razón de P1 obtiene al menos la mitad de la reducción óptima, sin garantía multiplicativa sobre la duración (secciones \ref{s:22.3} a \ref{s:22.5}). En V2, ninguna heurística polinomial puede garantizar un factor sobre la reducción salvo que $P =$ NP (sección \ref{s:27.5}), y la pérdida de H1 tiene la cota de la sección \ref{s:30.2}. La heurística de V3 no tiene razón acotada (sección \ref{s:29.3}).
+\end{itemize}
+
+\subsection{Qué no se demostró}\label{s:8.nodemostrado}
+
+\begin{itemize}
+\item La dureza \textbf{fuerte} de V3 se cita (De et al., 1997) y no se prueba (sección \ref{s:14v3}).
+\item El valor esperado del número de vueltas $k$ del voraz solo se midió (sección \ref{s:19.3prom}).
+\item No se dedujo ni se midió el caso promedio del voraz ponderado.
+\item La cola de prioridad perezosa para el voraz ponderado y la eliminación de candidatos redundantes en V2 no se implementaron (secciones \ref{s:26.3} y \ref{s:27.5}).
+\item Las dos desviaciones de las mediciones de P1 y P2 no quedan explicadas del todo (sección \ref{s:25.4}).
+\item No se verificaron las causas de las diferencias de los cocientes de tiempo de V3 (sección \ref{s:29.5}).
+\item Ningún experimento de la sección \ref{s:sec:validacion} demuestra una cota: comprobar que no hay violaciones es compatible con el teorema, pero no lo prueba.
+\end{itemize}
+
+\subsection{Qué depende de la máquina}\label{s:8.maquina}
+
+\begin{itemize}
+\item Los tiempos en segundos, las constantes en nanosegundos y los tamaños prácticos de las fuerzas brutas y de los exactos.
+\item Todas las mediciones salen de un solo equipo y de la implementación en Python puro (secciones \ref{s:35.1} y \ref{s:24.2}).
+\item Lo que se compara con la teoría son formas y cocientes entre tamaños, no segundos (sección \ref{s:24.4}).
+\end{itemize}
+
+\subsection{Qué depende del generador y de la semilla}\label{s:8.generador}
+
+\begin{itemize}
+\item El 91,2 \% de instancias en que el voraz de P2 fue óptimo (sección \ref{s:21.5}) y el crecimiento $k \approx  1{,}2\cdot \ln  r$ (sección \ref{s:19.3prom}).
+\item La calidad de la heurística de V3: razón media 1,031 y máxima 1,107 en 200 instancias (sección \ref{s:29.5}).
+\item La pérdida media de V2 en las sintéticas: 0,66, 1,62 y 46,15 según la distribución de costos (sección \ref{s:32.5}).
+\item En el JSON, $W - a^{*} = 1$: es un rasgo de esa instancia (sección \ref{s:31.6}).
+\item En V1, las instancias aleatorias solo alcanzaron $H(\Delta )$ con $\Delta  = 2$ (sección \ref{s:34.7}).
+\item En los tiempos hay una sola instancia por tamaño (sección \ref{s:24.2}): las repeticiones miden el ruido del reloj, no la variación entre instancias.
+\end{itemize}
+
+\subsection{Límites de la reproducción}\label{s:35.4}
+
+\begin{itemize}
+\item Los tiempos de las secciones \ref{s:24}, \ref{s:25}, \ref{s:29.5} y \ref{s:33} salen de los CSV guardados en el proyecto. Una corrida nueva da otros tiempos.
+\item Reproducir una cifra no prueba el resultado que ilustra.
+\item La tabla de \ref{s:35.2} reúne los scripts temporales que se localizaron. No se revisó una por una cada cifra del documento.
+\end{itemize}

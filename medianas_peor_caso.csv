@@ -1,0 +1,11 @@
+algoritmo,n,B o r,repeticiones,mediana_segundos,k,sigma
+voraz_cobertura,32,16,5,0.000063,9,200
+voraz_conteos,32,16,5,0.000030,9,200
+voraz_cobertura,64,32,5,0.000275,17,784
+voraz_conteos,64,32,5,0.000090,17,784
+voraz_cobertura,128,64,5,0.001817,33,3104
+voraz_conteos,128,64,5,0.000271,33,3104
+voraz_cobertura,256,128,5,0.012396,65,12352
+voraz_conteos,256,128,5,0.000965,65,12352
+voraz_cobertura,512,256,5,0.101705,129,49280
+voraz_conteos,512,256,5,0.004237,129,49280

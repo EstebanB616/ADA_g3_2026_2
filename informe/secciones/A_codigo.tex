@@ -1,0 +1,489 @@
+\appendix
+
+\section{Código y cómo reproducirlo}\label{s:anexo:codigo}\label{s:35}
+
+Todo el código está en la carpeta del proyecto. El archivo \code{README.md} da la versión mínima de Python (3.10), los requisitos, el comando de cada script, sus semillas, sus tiempos, los archivos que escribe y la máquina donde se midió. numpy y matplotlib solo se usan para las gráficas.
+
+\subsection{Requisitos y comandos}\label{s:A.comandos}
+
+Python 3.10 o posterior. El mínimo sale de lo que usa el código (\code{int.bit\_\allowbreak{}count} y las anotaciones \code{X \textbar{} None}). Probado en 3.14.8 (todo) y en 3.13.7 (las pruebas y \code{verificar\_\allowbreak{}cota.py}). No se probó en 3.10, 3.11 ni 3.12. numpy y matplotlib solo se usan para las gráficas. Los comandos se corren desde la carpeta del proyecto.
+
+{\footnotesize
+\begin{alltt}
+pip install -r requirements.txt
+python ejecutar_todo.py
+\end{alltt}
+}
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.260\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.281\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.354\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.100\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Comando} & \textbf{Qué hace} & \textbf{Semilla} & \textbf{Tiempo} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\code{python -m unittest pruebas\_\allowbreak{}ruta} & 80 pruebas & 2026; las de generadores y DAG usan también 1 y 3 & 8 $s$ \\
+\code{python verificar\_\allowbreak{}cota.py} & Cota $H(\Delta )$ de P2 & 2026 & $< 1 s$ \\
+\code{python verificar\_\allowbreak{}cota\_\allowbreak{}ponderada.py} & Cota $H(\Delta )$ de V1 & $S_{j}$: 2026; costos: \code{cota-\textless{}distribución\textgreater{}-2026} & 1 $\min  45 s$ \\
+\code{python verificar\_\allowbreak{}mitad.py} & Garantía de $\tfrac{1}{2}$ en los dos modos del generador & 2026 & 1 $s$ \\
+\code{python comparar\_\allowbreak{}v2.py} & Pérdida de V2 en el JSON y en sintéticas & \code{v2-\textless{}qué se sortea\textgreater{}-2026} & 2 $s$ \\
+\code{python comparar\_\allowbreak{}dag.py} & Razón heurística/óptimo de V3 & 2026 & 4 $s$ \\
+\code{python buscar\_\allowbreak{}contraejemplo.py} & DAG donde la heurística falla & no usa: recorre todo el espacio & 4 $s$ \\
+\code{python medir\_\allowbreak{}ruta.py} & Todas las mediciones de tiempo & \code{\textless{}algoritmo\textgreater{}-\textless{}n\textgreater{}-\textless{}parámetro\textgreater{}}; V2: \code{v2\_\allowbreak{}...-\textless{}tamaño\textgreater{}-\textless{}parámetro\textgreater{}} & 2 $\min  20 s$ \\
+\code{python medir\_\allowbreak{}ruta.py peor} & Solo el peor caso del voraz & no usa: la familia es fija & 1 $s$ \\
+\code{python medir\_\allowbreak{}ruta.py dag} & Solo V3, con la comparación & como arriba & 1 $\min  35 s$ \\
+\code{python medir\_\allowbreak{}ruta.py v2} & Solo V2 & como arriba & 13 $s$ \\
+\code{python comprobar\_\allowbreak{}desviaciones.py} & Desviaciones de las mediciones de P1 y P2 & las de \code{medir\_\allowbreak{}ruta.py} & 11 $s$ \\
+\code{python graficar\_\allowbreak{}ruta.py} & Gráficas y cocientes; lee los CSV anteriores & no usa & 5 $s$ \\
+\code{python generadores\_\allowbreak{}ruta.py} & Reescribe las aristas del DAG base [D14] & 2026 & $< 1 s$ \\
+\end{longtable}
+}
+
+Un script suelto escribe en la carpeta del proyecto: \code{python medir\_\allowbreak{}ruta.py} sobrescribe los tiempos que cita este informe. \code{ejecutar\_\allowbreak{}todo.py} no los toca.
+
+\subsection{Archivos}\label{s:A.archivos}
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.361\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.634\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Archivo} & \textbf{Contenido} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\code{algoritmos\_\allowbreak{}ruta.py} & Algoritmos exactos, voraces y heurísticas de P1, P2, V1, V2 y V3 \\
+\code{generadores\_\allowbreak{}ruta.py} & Instancias sintéticas, costos de auditoría, correlación [D15], DAG, familias adversarias y lectura del JSON \\
+\code{pruebas\_\allowbreak{}ruta.py} & Las 80 pruebas \\
+\code{ejecutar\_\allowbreak{}todo.py} & Corre todo y deja los resultados en \code{resultados/} \\
+\code{rutas.py} & Carpeta de salida (variable de entorno \code{RUTA\_\allowbreak{}RESULTADOS}) \\
+\code{verificar\_\allowbreak{}cota.py} & Verificación empírica de la cota de P2 \\
+\code{verificar\_\allowbreak{}cota\_\allowbreak{}ponderada.py} & Verificación empírica de la cota de V1 \\
+\code{verificar\_\allowbreak{}mitad.py} & Verificación de la garantía de $\tfrac{1}{2}$ de la heurística de P1 \\
+\code{comparar\_\allowbreak{}v2.py} & Experimento de pérdida de V2 \\
+\code{comparar\_\allowbreak{}dag.py} & Experimento de calidad de V3 \\
+\code{buscar\_\allowbreak{}contraejemplo.py} & Búsqueda exhaustiva del contraejemplo de V3 \\
+\code{medir\_\allowbreak{}ruta.py} & Mediciones de tiempo \\
+\code{comprobar\_\allowbreak{}desviaciones.py} & Comprobación de las dos desviaciones de las mediciones \\
+\code{graficar\_\allowbreak{}ruta.py} & Gráficas y cocientes \\
+\code{entrada\_\allowbreak{}G3\_\allowbreak{}mochila\_\allowbreak{}20\_\allowbreak{}nodos .json} & Instancia del proyecto (el nombre lleva un espacio antes de \code{.json}) \\
+\code{dag\_\allowbreak{}v3\_\allowbreak{}base.json} & Aristas del DAG base de V3 \\
+\code{requirements.txt} & numpy y matplotlib \\
+\end{longtable}
+}
+
+\code{ejecutar\_\allowbreak{}todo.py} deja en \code{resultados/} el resumen (\code{resumen.txt}), la salida de cada paso, 16 CSV y 11 PNG. Los CSV que no son de tiempos salen iguales en cada corrida; los de tiempos, los cocientes y las gráficas de tiempos cambian.
+
+\subsection{Implementación de P1 y P2}\label{s:18}
+
+Los algoritmos de las secciones \ref{s:16} y \ref{s:17} están en \code{algoritmos\_\allowbreak{}ruta.py} y sus pruebas en \code{pruebas\_\allowbreak{}ruta.py}. Solo usan la biblioteca estándar y necesitan Python 3.10 o posterior. La DP y la fuerza bruta coincidieron en las 200 instancias aleatorias.
+
+\subsubsection{Qué hace cada función}\label{s:18.1}
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.260\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.554\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.181\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Función} & \textbf{Qué hace} & \textbf{Pseudocódigo} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\code{dp\_\allowbreak{}cadena} & Llena la tabla DP de P1; el óptimo es $\mathrm{DP}[n][B]$ & \ref{s:16.3} \\
+\code{recuperar\_\allowbreak{}etapas} & Recorre la tabla hacia atrás y devuelve las etapas aceleradas & \ref{s:16.4} \\
+\code{dp\_\allowbreak{}cadena\_\allowbreak{}1d} & Calcula solo la última fila de la tabla, con memoria $O(B)$ & \ref{s:16.6} \\
+\code{fuerza\_\allowbreak{}bruta\_\allowbreak{}cadena} & Prueba los $2^{n}$ subconjuntos de etapas y guarda el mejor factible & \ref{s:17.1} \\
+\code{siguiente\_\allowbreak{}combinacion} & Pasa a la siguiente combinación de $k$ candidatos & \ref{s:17.2} \\
+\code{fuerza\_\allowbreak{}bruta\_\allowbreak{}cobertura} & Busca la cobertura más pequeña, por tamaño creciente & \ref{s:17.2} \\
+\end{longtable}
+}
+
+Etapas, candidatos y categorías se numeran desde 1, como en este documento. Las listas de Python empiezan en 0, por eso la etapa $i$ usa \code{c[i - 1]}.
+
+\subsubsection{Código}\label{s:18.2}\label{s:code:p1}
+
+
+{\scriptsize
+\begin{alltt}
+def dp_cadena(c: list[int], d: list[int], B: int) -> list[list[int]]:
+    """Tabla de P1: DP[i][b] es la mayor reducción con las etapas 1..i y presupuesto b.
+
+    El óptimo es DP[n][B]. Tiempo y memoria: \ms{\Theta}(n\ms{\cdot}B).
+    """
+    n = len(c)
+    DP = [[0] * (B + 1) for _ in range(n + 1)]
+    for i in range(1, n + 1):
+        for b in range(B + 1):
+            DP[i][b] = DP[i - 1][b]
+            if c[i - 1] <= b:
+                v = DP[i - 1][b - c[i - 1]] + d[i - 1]
+                if v > DP[i][b]:
+                    DP[i][b] = v
+    return DP
+
+
+def recuperar_etapas(DP: list[list[int]], c: list[int], B: int) -> list[int]:
+    """Etapas de una solución óptima de P1, a partir de la tabla de dp_cadena. Tiempo: \ms{\Theta}(n)."""
+    etapas = []
+    b = B
+    for i in range(len(c), 0, -1):
+        if DP[i][b] != DP[i - 1][b]:
+            etapas.append(i)
+            b -= c[i - 1]
+    etapas.reverse()
+    return etapas
+
+
+def dp_cadena_1d(c: list[int], d: list[int], B: int) -> list[int]:
+    """Última fila de la tabla de P1: F[b] es la mayor reducción con presupuesto b.
+
+    Tiempo: O(n\ms{\cdot}B). Memoria: O(B). No permite recuperar las etapas elegidas.
+    """
+    F = [0] * (B + 1)
+    for i in range(1, len(c) + 1):
+        # b baja para que F[b - c] todavía sea de la fila anterior.
+        for b in range(B, c[i - 1] - 1, -1):
+            F[b] = max(F[b], F[b - c[i - 1]] + d[i - 1])
+    return F
+
+
+def fuerza_bruta_cadena(c: list[int], d: list[int], B: int) -> tuple[int, list[int]]:
+    """P1 probando los 2^n subconjuntos: devuelve (reducción óptima, etapas). Tiempo: \ms{\Theta}(n\ms{\cdot}2^n)."""
+    n = len(c)
+    mejor = 0
+    sol = 0
+    for m in range(2**n):
+        costo = 0
+        reduccion = 0
+        for i in range(1, n + 1):
+            if (m >> (i - 1)) & 1:
+                costo += c[i - 1]
+                reduccion += d[i - 1]
+        if costo <= B and reduccion > mejor:
+            mejor = reduccion
+            sol = m
+    return mejor, [i for i in range(1, n + 1) if (sol >> (i - 1)) & 1]
+
+
+def siguiente_combinacion(C: list[int], N: int) -> bool:
+    """Cambia C por la siguiente combinación de \{1..N\} en orden lexicográfico.
+
+    Devuelve False, sin cambiar C, si C ya era la última. Tiempo: O(k), con k = len(C).
+    """
+    k = len(C)
+    i = k
+    while i >= 1 and C[i - 1] == N - k + i:
+        i -= 1
+    if i == 0:
+        return False
+    C[i - 1] += 1
+    for l in range(i + 1, k + 1):
+        C[l - 1] = C[l - 2] + 1
+    return True
+
+
+def fuerza_bruta_cobertura(S: list[set[int]], r: int) -> list[int] | None:
+    """P2 por tamaño creciente: menor grupo de candidatos que cubre las categorías 1..r (r >= 1).
+
+    S[j - 1] son las categorías del candidato j. Devuelve None si ni todos juntos cubren.
+    Tiempo: O(N\ms{\cdot}r + N^k) si el óptimo tiene tamaño k; \ms{\Theta}(N\ms{\cdot}2^N) en el peor caso.
+    """
+    N = len(S)
+    P = [sum(1 << (categoria - 1) for categoria in conjunto) for conjunto in S]
+    R = 2**r - 1
+
+    union = 0
+    for mascara in P:
+        union |= mascara
+    if union != R:
+        return None
+
+    for k in range(1, N + 1):
+        C = list(range(1, k + 1))
+        hay_mas = True
+        while hay_mas:
+            u = 0
+            for j in C:
+                u |= P[j - 1]
+            if u == R:
+                return C
+            hay_mas = siguiente_combinacion(C, N)
+    return None
+\end{alltt}
+}
+
+\subsection{Verificación de la cota de P2}\label{s:21.2}
+
+Está en \code{verificar\_\allowbreak{}cota.py} y se corre con \code{python verificar\_\allowbreak{}cota.py}. Reutiliza \code{fuerza\_\allowbreak{}bruta\_\allowbreak{}cobertura} de la sección \ref{s:17} para calcular OPT. El voraz de la sección \ref{s:19} se agregó a \code{algoritmos\_\allowbreak{}ruta.py} como \code{voraz\_\allowbreak{}cobertura}, con dos pruebas nuevas en \code{pruebas\_\allowbreak{}ruta.py}.
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.280\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.715\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Función} & \textbf{Qué hace} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\code{armonico} & Calcula $H(m)$ como fracción exacta \\
+\code{generar\_\allowbreak{}instancia} & Cada categoría entra en cada candidato con probabilidad $p = 0{,}3$. Si una categoría queda sin candidato, se agrega a uno al azar, para que la instancia sea factible \\
+\code{medir} & Corre el voraz y la fuerza bruta, calcula la razón, $H(\Delta )$ y $H(r)$, y se detiene si la cota falla \\
+\code{instancia\_\allowbreak{}adversaria} & Construye la familia de \ref{s:21.4} \\
+\code{main} & Genera las 2000 instancias e imprime las tablas \\
+\end{longtable}
+}
+
+El código está en la sección \ref{s:code:cota}.
+
+\subsubsection{Código de la verificación}\label{s:code:cota}
+
+{\scriptsize
+\begin{alltt}
+def generar_instancia(azar: random.Random, N: int, r: int, p: float) -> list[set[int]]:
+    """N candidatos sobre las categorías 1..r; cada categoría entra en cada candidato con probabilidad p.
+
+    Para que la instancia sea factible, cada categoría que nadie cubre se agrega a un candidato al azar.
+    """
+    S = [\{e for e in range(1, r + 1) if azar.random() < p\} for _ in range(N)]
+    for e in range(1, r + 1):
+        if not any(e in s for s in S):
+            S[azar.randrange(N)].add(e)
+    return S
+
+
+def medir(S: list[set[int]], r: int) -> dict:
+    """Tamaño del voraz, OPT por fuerza bruta, razón y las cotas H(\ms{\Delta}) y H(r)."""
+    voraz = voraz_cobertura(S, r)
+    optimo = fuerza_bruta_cobertura(S, r)
+    assert voraz is not None and optimo is not None, "la instancia debe ser factible"
+    delta = max(len(s) for s in S)
+    razon = Fraction(len(voraz), len(optimo))
+    fila = \{
+        "N": len(S), "r": r, "voraz": len(voraz), "OPT": len(optimo), "razon": razon,
+        "H_delta": armonico(delta), "H_r": armonico(r),
+        "S": S, "C_voraz": voraz, "C_opt": optimo,
+    \}
+    assert razon <= fila["H_delta"] <= fila["H_r"], f"cota violada: \{fila\}"
+    return fila
+
+
+def instancia_adversaria(k: int) -> tuple[list[set[int]], int]:
+    """Instancia en la que el voraz usa k candidatos y el óptimo 2 (k >= 2)."""
+    mitad = 2**k - 1
+    fila_a = list(range(1, mitad + 1))
+    fila_b = list(range(mitad + 1, 2 * mitad + 1))
+    S = []
+    inicio = 0
+    for i in range(1, k + 1):
+        ancho = 2 ** (i - 1)
+        S.append(set(fila_a[inicio:inicio + ancho]) | set(fila_b[inicio:inicio + ancho]))
+        inicio += ancho
+    S.append(set(fila_a))
+    S.append(set(fila_b))
+    return S, 2 * mitad
+\end{alltt}
+}
+
+\subsection{Código del generador de P2}\label{s:code:gen}
+
+{\scriptsize
+\begin{alltt}
+def generar_cadena(
+    n: int,
+    semilla: int | random.Random,
+    rango_t: tuple[int, int] = (16, 35),
+    rango_c: tuple[int, int] = (5, 17),
+    rango_proporcion_d: tuple[float, float] = (0.2, 0.4),
+    fraccion_B: float = 0.32,
+    correlacion: str = "independiente",
+) -> InstanciaCadena:
+    """Instancia aleatoria de P1 con n etapas."""
+    t_min, t_max = rango_t
+    c_min, c_max = rango_c
+    a, b = rango_proporcion_d
+    if n < 1:
+        raise ValueError("n debe ser al menos 1")
+    if not (0 <= t_min <= t_max and 0 <= c_min <= c_max):
+        raise ValueError("los rangos de t y c deben cumplir 0 <= mínimo <= máximo")
+    if not 0 <= a <= b <= 1:
+        raise ValueError("rango_proporcion_d debe cumplir 0 <= a <= b <= 1")
+    if not 0 <= fraccion_B <= 1:
+        raise ValueError("fraccion_B debe estar entre 0 y 1")
+    if correlacion not in ("independiente", "correlada"):
+        raise ValueError('correlacion debe ser "independiente" o "correlada"')
+
+    azar = _azar(semilla)
+    t, c, d = [], [], []
+    for _ in range(n):
+        ti = azar.randint(t_min, t_max)
+        ci = azar.randint(c_min, c_max)
+        if correlacion == "independiente":
+            alto = math.floor(b * ti)
+            bajo = min(math.ceil(a * ti), alto)
+            di = azar.randint(bajo, alto)
+        else:  # RANGO_RHO = (0.67, 0.80)
+            di = min(ti, math.floor(azar.uniform(*RANGO_RHO) * ci + 0.5))
+        t.append(ti)
+        c.append(ci)
+        d.append(di)
+    return InstanciaCadena(t, c, d, math.floor(fraccion_B * sum(c)))
+
+
+def generar_cobertura(n: int, r: int, p: float, semilla: int | random.Random) -> InstanciaCobertura:
+    """Instancia aleatoria y factible de P2 con n interacciones y r categorías."""
+    if n < 1 or r < 1:
+        raise ValueError("n y r deben ser al menos 1")
+    if not 0 <= p <= 1:
+        raise ValueError("p debe estar entre 0 y 1")
+
+    azar = _azar(semilla)
+    S = [\{e for e in range(1, r + 1) if azar.random() < p\} for _ in range(n)]
+    for e in range(1, r + 1):
+        if not any(e in s for s in S):
+            S[azar.randrange(n)].add(e)
+    return InstanciaCobertura(S, r)
+\end{alltt}
+}
+
+\subsection{Código de la medición de una repetición}\label{s:code:medir}
+
+{\scriptsize
+\begin{alltt}
+def semilla(algoritmo: str, n: int, parametro: int) -> random.Random:
+    """Generador con semilla fija por tamaño: la misma terna da siempre la misma instancia."""
+    return random.Random(f"\{algoritmo\}-\{n\}-\{parametro\}")
+
+
+def cronometrar(funcion, *argumentos) -> float:
+    """Segundos de una sola llamada, con time.perf_counter y el recolector de basura apagado."""
+    gc.collect()
+    gc.disable()
+    try:
+        inicio = time.perf_counter()
+        funcion(*argumentos)
+        return time.perf_counter() - inicio
+    finally:
+        gc.enable()
+\end{alltt}
+}
+
+\subsection{Cómo se generan las gráficas}\label{s:25.1}
+
+\code{python graficar\_\allowbreak{}ruta.py} lee los CSV de \code{medir\_\allowbreak{}ruta.py} y guarda once PNG en la carpeta \code{graficas/}; la (j) lee \code{barrido\_\allowbreak{}v2\_\allowbreak{}json.csv}, que escribe \code{comparar\_\allowbreak{}v2.py}; la (k) lee \code{medianas\_\allowbreak{}v2.csv}, que escribe \code{python medir\_\allowbreak{}ruta.py v2}. También guarda \code{cocientes\_\allowbreak{}ruta.csv}, con el cociente de cada tamaño. Usa numpy y matplotlib.
+
+$T$ teórica es el término dominante de cada deducción, sin constantes: $n\cdot B$ para la DP (\ref{s:16.5}), $r + k\cdot (N + \sigma )$ para el voraz (\ref{s:19.3}) y $n\cdot 2^{n}$ para la fuerza bruta (\ref{s:17.1}).
+
+En (a) y (b), la línea gris es $c\cdot T$, con $c$ igual a la media del cociente. Si la forma de $T$ es correcta, la mediana debe seguirla en todos los tamaños, no solo en promedio.
+
+\code{python comprobar\_\allowbreak{}desviaciones.py} repite las comprobaciones de \ref{s:25.4}.
+
+\subsection{Cambios y pruebas por parte}\label{s:A.pruebas}
+
+\subsubsection{Generadores}\label{s:23.4}
+
+\begin{itemize}
+\item \textbf{\code{algoritmos\_\allowbreak{}ruta.py}:} se agregaron \code{voraz\_\allowbreak{}por\_\allowbreak{}razon} y \code{razon\_\allowbreak{}cadena}, la heurística de la sección \ref{s:22}.
+\item \textbf{\code{verificar\_\allowbreak{}cota.py}:} ahora usa \code{generar\_\allowbreak{}cobertura} y \code{adversaria\_\allowbreak{}cobertura}. Su salida es idéntica a la de la sección \ref{s:21}.
+\item \textbf{\code{pruebas\_\allowbreak{}ruta.py}:} las pruebas de los generadores comprueban que:
+\begin{itemize}
+\item la misma semilla da la misma instancia;
+\item se respetan los rangos y $d_{i} \le  t_{i}$;
+\item $B$ vale 0 y $\Sigma c_{i}$ en los extremos de \code{fraccion\_\allowbreak{}B};
+\item toda instancia de P2 es factible, incluso con $p = 0$;
+\item los parámetros inválidos se rechazan;
+\item cada instancia adversaria da exactamente el resultado anunciado;
+\item la heurística por razón nunca baja de la mitad del óptimo en 200 instancias aleatorias.
+\end{itemize}
+\end{itemize}
+
+\textbf{Cambios de [D15].} \code{generar\_\allowbreak{}cadena} acepta correlacion. En el modo por defecto genera las mismas instancias que antes: coincide la huella SHA-256 de las instancias de \code{medir\_\allowbreak{}ruta.py} y de otras 600, así que las mediciones de las secciones \ref{s:24} y \ref{s:25} siguen valiendo. Se agregó \code{verificar\_\allowbreak{}mitad.py} (\ref{s:22.6}).
+
+\subsubsection{V3}\label{s:29.6}
+
+\begin{itemize}
+\item \code{algoritmos\_\allowbreak{}ruta.py}: \code{orden\_\allowbreak{}topologico}, \code{ruta\_\allowbreak{}mas\_\allowbreak{}larga}, \code{exacto\_\allowbreak{}dag}, \code{etapas\_\allowbreak{}criticas} y \code{heuristica\_\allowbreak{}dag}.
+\item \code{generadores\_\allowbreak{}ruta.py}: \code{generar\_\allowbreak{}dag}, \code{dag\_\allowbreak{}base\_\allowbreak{}v3} y \code{adversaria\_\allowbreak{}dag}. python \code{generadores\_\allowbreak{}ruta.py} reescribe \code{dag\_\allowbreak{}v3\_\allowbreak{}base.json}.
+\item \code{buscar\_\allowbreak{}contraejemplo.py} hace la búsqueda de \ref{s:29.4} y \code{comparar\_\allowbreak{}dag.py} la comparación de calidad.
+\item \code{medir\_\allowbreak{}ruta.py} dag escribe \code{mediciones\_\allowbreak{}dag.csv}, \code{medianas\_\allowbreak{}dag.csv} y \code{razones\_\allowbreak{}dag.csv}. \code{graficar\_\allowbreak{}ruta.py} agrega las gráficas (g), (h) e (i) y \code{cocientes\_\allowbreak{}dag.csv}.
+\end{itemize}
+
+\subsubsection{V2: barrido en el JSON}\label{s:31.7}
+
+\begin{itemize}
+\item \code{algoritmos\_\allowbreak{}ruta.py}: \code{voraz\_\allowbreak{}cobertura\_\allowbreak{}ponderada} (\ref{s:26.2}), \code{cobertura\_\allowbreak{}min\_\allowbreak{}costo} y \code{recuperar\_\allowbreak{}cobertura} (\ref{s:27.4}), \code{v2\_\allowbreak{}exacto} y \code{v2\_\allowbreak{}heuristica}.
+\item \code{generadores\_\allowbreak{}ruta.py}: InstanciaV2 e \code{instancia\_\allowbreak{}v2\_\allowbreak{}json} (candidatos en el orden de [D11]).
+\item \code{comparar\_\allowbreak{}v2.py}: el barrido; se corre con python \code{comparar\_\allowbreak{}v2.py} y escribe \code{barrido\_\allowbreak{}v2\_\allowbreak{}json.csv}.
+\item \code{graficar\_\allowbreak{}ruta.py}: la gráfica (j), \code{graficas/j\_\allowbreak{}v2\_\allowbreak{}perdida.png}.
+\end{itemize}
+
+Las pruebas de \code{pruebas\_\allowbreak{}ruta.py} comprueban lo siguiente: con costos unitarios el voraz ponderado coincide con el de P2; la cobertura y el exacto coinciden con fuerza bruta en 300 instancias pequeñas; la cota, los tres rangos de $B_{c}$, la garantía de $\tfrac{1}{2}$ de la razón y la identidad de \ref{s:31.4} se cumplen en otras 300; y los valores del JSON.
+
+\subsubsection{V2: instancias sintéticas}\label{s:32.6}
+
+\begin{itemize}
+\item \code{generadores\_\allowbreak{}ruta.py}: \code{costos\_\allowbreak{}independientes}, \code{costos\_\allowbreak{}correlacionados} y \code{adversaria\_\allowbreak{}ponderada}.
+\item \code{comparar\_\allowbreak{}v2.py}: python \code{comparar\_\allowbreak{}v2.py} corre el JSON y las sintéticas (unos segundos) y escribe \code{barrido\_\allowbreak{}v2\_\allowbreak{}json.csv} y \code{sinteticas\_\allowbreak{}v2.csv}, con una fila por caso.
+\item \code{pruebas\_\allowbreak{}ruta.py}: las pruebas comprueban la tabla de \ref{s:26.4}, los generadores de costos, que las instancias son pareadas y reproducibles, que cada fila coincide con \code{v2\_\allowbreak{}exacto} y \code{v2\_\allowbreak{}heuristica} resueltos de nuevo (en una muestra de 5 instancias por distribución) y los totales de \ref{s:32.3}.
+\end{itemize}
+
+\subsubsection{V2: tiempos}\label{s:33.8}
+
+\begin{itemize}
+\item \code{generadores\_\allowbreak{}ruta.py}: \code{cobertura\_\allowbreak{}con\_\allowbreak{}unitarios}.
+\item \code{medir\_\allowbreak{}ruta.py}: python \code{medir\_\allowbreak{}ruta.py} v2 escribe \code{mediciones\_\allowbreak{}v2.csv} (280 filas) y \code{medianas\_\allowbreak{}v2.csv} (56 filas). Sin argumentos mide todo, también esto, y sobrescribe los demás CSV de tiempos.
+\item \code{graficar\_\allowbreak{}ruta.py}: la gráfica (k), \code{graficas/k\_\allowbreak{}v2\_\allowbreak{}tiempos.png}, y \code{cocientes\_\allowbreak{}v2.csv}.
+\item \code{pruebas\_\allowbreak{}ruta.py}: las pruebas comprueban lo siguiente: $\alpha  = 2^{r}$ con los unitarios; las instancias medidas son reproducibles; $a^{*}$, $\sigma $ y $\alpha $ guardados coinciden con las instancias hasta $r = 14$. No se prueban tiempos.
+\end{itemize}
+
+\subsubsection{V1: verificación de la cota}\label{s:34.8}
+
+Las pruebas de \code{pruebas\_\allowbreak{}ruta.py} comprueban lo siguiente:
+
+\begin{itemize}
+\item El recorrido de subconjuntos da la misma cobertura que enumerar combinaciones (incluidos los desempates) y el mismo $a^{*}$ que la DP, en 300 instancias.
+\item Con $a_{j} = 1$, coincide con \code{fuerza\_\allowbreak{}bruta\_\allowbreak{}cobertura} en 300 instancias.
+\item La cota y los dos métodos, en la primera instancia de cada par ($N$, $r$) de las tres distribuciones.
+\item El control usa los mismos $S_{j}$ que la sección \ref{s:21}, y la primera instancia de cada par da la misma fila.
+\item Las ponderadas comparten con el control los $S_{j}$ de las 1500 instancias con $N \le  15$.
+\item La familia: los costos de \ref{s:26.4} y el cociente $L/(L + 1)$.
+\item El JSON ($N = 35$, $r = 12$): voraz 25 y $a^{*} = 24$ por la DP. Con 35 candidatos no se recorren los $2^{35}$ subconjuntos.
+\end{itemize}
+
+\subsection{Comprobaciones que eran scripts temporales}\label{s:35.2}
+
+Ahora están en \code{pruebas\_\allowbreak{}ruta.py}. Cada una usa la misma semilla y el mismo orden de sorteos que su script, y exige las cifras exactas del documento.
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.157\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.208\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.630\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Sección} & \textbf{Clase} & \textbf{Cifras que reproduce} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\ref{s:19.3} y \ref{s:19.4} & \code{PruebasSeccion19} & peor razón 1,5 en 2000 instancias, tabla de $k$ medio, $T = 4264$ en el JSON \\
+\ref{s:20} & \code{PruebasSeccion20} & los dos lemas y la cota en 1541 instancias factibles \\
+\ref{s:22.6} & \code{PruebasSeccion22} & peores razones 19/30 y 1/8 en 5000 instancias \\
+\ref{s:23} & \code{PruebasSeccion23} & 7,1 \% sin cubrir; razones del modo correlado \\
+\ref{s:26.5} & \code{PruebasSeccion26} & peores razones 1,5, 1,8 y 2,0; JSON con costo 25 \\
+\ref{s:27.5} y \ref{s:27.6} & \code{PruebasSeccion27} & 1234 factibles, 10 sin solución, 3 con reducción 0; JSON 58, 57 y 55 \\
+\ref{s:28.4} & \code{PruebasSeccion28} & 5972 pruebas con una etapa no crítica; el rombo \\
+\ref{s:29.2} y \ref{s:29.3} & \code{PruebasSeccion29} & forma cerrada del exacto en 300 DAG; cotas de la heurística en 3000 \\
+\ref{s:30.5} y \ref{s:30.8} & \code{PruebasSeccion30} & 17 020 instancias, 353 707 presupuestos, 42 641 y 10 075 \\
+\end{longtable}
+}
+
+\code{python -m unittest pruebas\_\allowbreak{}ruta} corre 80 pruebas y todas pasan. También pasan en Python 3.13.7 y en una copia de la carpeta con solo el código, los dos JSON y \code{medianas\_\allowbreak{}v2.csv}.
+
+\subsection{Qué cambió en el código}\label{s:35.3}
+
+\begin{itemize}
+\item Ninguna función que ya estaba verificada cambió. En \code{algoritmos\_\allowbreak{}ruta.py} solo se agregaron líneas, y \code{generadores\_\allowbreak{}ruta.py} no se tocó.
+\item \code{holguras} es nueva: devuelve $L(A)$ y la holgura de cada etapa (\ref{s:28.2}). Las pruebas exigen que valga 0 exactamente en las etapas que devuelve \code{etapas\_\allowbreak{}criticas}.
+\item \code{v3\_\allowbreak{}exacto} y \code{v3\_\allowbreak{}heuristica} son otros nombres de \code{exacto\_\allowbreak{}dag} y \code{heuristica\_\allowbreak{}dag}, las mismas funciones.
+\item \code{rutas.py} permite cambiar la carpeta de salida. Sin la variable \code{RUTA\_\allowbreak{}RESULTADOS}, cada script escribe donde siempre.
+\item Después de los cambios se volvieron a correr las pruebas que ya existían, y pasan. La salida de \code{verificar\_\allowbreak{}cota.py} es la misma.
+\end{itemize}

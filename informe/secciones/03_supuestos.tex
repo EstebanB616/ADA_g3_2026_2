@@ -1,0 +1,103 @@
+\section{Supuestos y decisiones}\label{s:2}
+
+Aquí se reúnen los supuestos S1, S2 y S4 a S10 y las decisiones D1 a D15 (D12 está reemplazada por D13). Son decisiones de equipo, tomadas sin poder consultar a la docente; no hay [S3] porque fue reemplazado por [D3].
+
+\subsection{Supuestos}\label{s:2.supuestos}
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.092\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.451\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.452\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Código} & \textbf{Contenido} & \textbf{Justificación} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+{}[S1] & $n \ge  1$; $t_{i}$, $c_{i}$ y $B$ son enteros $\ge  0$, y $0 \le  d_{i} \le  t_{i}$ & Son duraciones, costos y presupuesto. El PDF solo exige $0 \le  d_{i} \le  t_{i}$ y $B$ entero; la no negatividad es lectura nuestra. Permite indexar la DP por presupuesto y garantiza $D(A) \ge  0$. \\
+{}[S2] & Acelerar una etapa es una decisión binaria & Sin esto el problema deja de ser una Mochila 0/1. \\
+{}[S4] & En P2 se minimiza $|C|$ y se ignoran los costos & Es el objetivo literal de la Parte 2; los costos entran en V1. \\
+{}[S5] & La tabla de la DP de P1 tiene $(n+1)(B+1)$ celdas & Incluye el caso base $i = 0$ y la columna $b = 0$. \\
+{}[S6] & Cada asignación, comparación, suma o resta y acceso a un arreglo cuesta 1; se cuenta el control de los ciclos & Los números caben en una palabra de máquina. \\
+{}[S7] & La DP sobre máscaras de bits se usa solo con $r$ pequeño (12 en el JSON) & Su costo crece como $2^{r}$; con $r \ge  24$ es inviable. \\
+{}[S8] & Los subconjuntos se guardan como máscaras de bits que caben en una palabra ($n \le  64$ y $r \le  64$) & Así unir o comparar dos conjuntos cuesta 1. Con $r$ mayor, se multiplica por $\lceil r/64\rceil $. \\
+{}[S9] & Contar los bits en 1 de una palabra (popcount) cuesta 1 & Los procesadores actuales lo hacen con una instrucción. Solo se usa en la variante con máscaras de la sección \ref{s:19.5}. \\
+{}[S10] & Los costos $a_{j}$ son enteros y $a_{\mathrm{max}}\cdot r$ cabe en una palabra & Así, la comparación por producto cruzado de la sección \ref{s:26.2} cuesta 1 en el modelo [S6]. \\
+\end{longtable}
+}
+
+\subsection{Decisiones}\label{s:2.decisiones}
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.092\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.452\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.451\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Código} & \textbf{Contenido} & \textbf{Justificación} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+{}[D1] & «Ponderada» significa un costo $a_{j}$ por candidato & Lo dice el PDF 4.4; con ese modelo se conserva la cota de Chvátal (1979). \\
+{}[D2] & La importancia de los riesgos solo se reporta, no se optimiza & Cubrir $R$ es obligatorio, así que la importancia no altera el conjunto factible ni el óptimo. \\
+{}[D3] & Cada par (etapa, variante) es un candidato independiente & Toda parcial está contenida en su completa, de modo que el modelo sigue siendo un Set Cover estándar. \\
+{}[D4] & V2 usa un presupuesto único $B_{c}$; la auditoría debe cubrir $R$; lo que sobra se usa para acelerar & Es la lectura de la sección 4.4 del PDF. \\
+{}[D5] & El DAG de V3 se genera con semilla a partir de las 20 etapas & El PDF 5.4 dice que las instancias las generan los estudiantes. \\
+{}[D6] & Fichas completas para P1 y P2; anexo breve para V1, V2 y V3 & La Tabla 5.1 del PDF pide en las semanas 1–2 solo la formalización de las dos partes. \\
+{}[D7] & Documento escrito libre & La docente no fijó formato. \\
+{}[D8] & Parámetros del generador fijados de antemano. P1 tiene dos modos para $d_{i}$ [D15]: «independiente» (por defecto), $d_{i}$ entero entre $\lceil 0{,}2\cdot t_{i}\rceil $ y $\lfloor 0{,}4\cdot t_{i}\rfloor $, sin relación con $c_{i}$; «correlada», $d_{i} = \min (t_{i}, \mathrm{redondeo}(\rho _{i}\cdot c_{i}))$ con $\rho _{i}$ uniforme en [0,67; 0,80] & Asegura que los experimentos posteriores sean reproducibles. \\
+{}[D9] & El PDF «Proyecto-2026B» prevalece sobre el Word & Es la fuente oficial; implica la reducción desde Vertex Cover (Karp, 1972) y el cronograma de 13 semanas. \\
+{}[D10] & $N \equiv  n$ del PDF y $\Delta  \equiv  d$ de la cota $H(d)$ & Evita el choque con $n$ (etapas) y con $d_{i}$ (reducción). \\
+{}[D11] & Los candidatos se ordenan por etapa (E01 a E20) y, dentro de cada etapa, la parcial antes que la completa & Fija el desempate «por menor índice» del voraz, para que la traza sea reproducible. \\
+{}[D12] & Reemplazada por [D13]. Decía que en la sección \ref{s:26} el costo del candidato $j$ se escribía $w_{j}$ & Es la notación del enunciado de la variante ponderada. \\
+{}[D13] & Notación única: el costo de auditar $j$ es $a_{j}$; el presupuesto conjunto de V2 es $B_{c}$; el peso efectivo de la etapa $i$ en el DAG es $\theta _{A}(i) = t_{i} - d_{i}\cdot [i \in  A]$ & Un solo símbolo por magnitud. $a_{j}$ y $a^{*}$ son los del PDF 4.4; $B_{c}$ y $\theta _{A}$ son notación del equipo (el PDF llama $B$ al presupuesto conjunto) \\
+{}[D14] & DAG base de V3: las 20 etapas del JSON con sus $t_{i}$, $c_{i}$, $d_{i}$ y $B = 72$; el flujo en cadena se reemplaza por capas de anchos (1, 3, 3, 3, 3, 3, 3, 1), con las etapas en orden, aristas solo entre capas consecutivas, $m = 40 = 2n$, cada etapa con predecesora (salvo la primera capa) y sucesora (salvo la última), semilla 2026. Aristas en \code{dag\_\allowbreak{}v3\_\allowbreak{}base.json}. Detalle en \ref{s:29.1} & Da dos rutas de duración casi crítica (225 y 223 con $A = \emptyset $), así que acelerar cambia la ruta crítica. Cumple [D5]: el DAG se genera con semilla \\
+{}[D15] & \code{generar\_\allowbreak{}cadena} tiene el parámetro correlacion, con los modos «independiente» (por defecto) y «correlada», descritos en [D8] & El JSON tiene $d_{i}/c_{i}$ entre 2/3 y 0,80. El modo por defecto genera las mismas instancias que antes, así que las mediciones ya hechas siguen valiendo \\
+\end{longtable}
+}
+
+\subsection{Convenciones y conflictos de notación}\label{s:2.convenciones}
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.157\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.417\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.421\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Código} & \textbf{Contenido} & \textbf{Justificación} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+{}[Convención] & Supuestos citados entre corchetes; $D(A)$ es la duración; $c_{i}$ y $C$ se mantienen y su contraste se señala en V2 & Evita confundir los códigos [S1], [D1] con los conjuntos $S_{1}$ y con la duración $D(A)$. \\
+\end{longtable}
+}
+
+\textbf{Conflictos de notación resueltos.}
+
+\begin{enumerate}
+\item $d$ frente a $\Delta $: $d_{i}$ es la reducción de tiempo y $\Delta $ el tamaño máximo de un $S_{j}$; la cota se escribe $H(\Delta )$.
+\item $n$ frente a $N$: $n$ cuenta etapas y $N$ cuenta candidatos; en V2 aparecen juntos.
+\item Códigos [S1] frente a conjuntos $S_{1}$, y códigos [D1] frente a la duración $D(A)$: se resuelven con los corchetes.
+\item $c_{i}$ frente a $C$: se mantienen y se señalan en V2.
+\end{enumerate}
+
+\subsection{Supuestos escritos en el texto sin código}\label{s:2.sincodigo}
+
+Además de los de la tabla, el texto marca \textbf{(Supuesto)} en los siguientes puntos, sin darles código. Los dominios de P1 que no fija el enunciado, en la sección \ref{s:3.2}, quedan recogidos en [S1].
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.163\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.832\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Dónde} & \textbf{Supuesto} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\ref{s:6.2} & La instancia del segundo ejemplo se construye para el ejemplo \\
+\ref{s:7} & Cada $a_{j}$ es entero y sale del campo \code{costo} de \code{variaciones\_\allowbreak{}auditoria} \\
+\ref{s:8} & Auditar no cambia ninguna duración, así que el objetivo es solo la duración total \\
+\ref{s:8} & Los costos de auditoría de V2 son los $a_{j}$ de V1 \\
+\ref{s:12.4} & Los datos de la Mochila son no negativos: con valores negativos la construcción no valdría tal cual \\
+\ref{s:13.1} & Codificación por listas: $r$ y $K$ en binario, cada $S_{j}$ como lista de identificadores de $\lambda (r)$ bits; se permite $S_{j} = \emptyset $ \\
+\ref{s:13.3} & $G$ es simple, sin lazos ni aristas repetidas \\
+\ref{s:19.3prom} & Caso promedio: cada categoría pertenece a cada $S_{j}$ con probabilidad $p$, de forma independiente, y se descartan las instancias infactibles \\
+\end{longtable}
+}

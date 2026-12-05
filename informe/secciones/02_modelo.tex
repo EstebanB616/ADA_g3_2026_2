@@ -1,0 +1,682 @@
+\section{Modelo y notación}\label{s:sec:modelo}
+
+\subsection{Símbolos}\label{s:1}
+
+Hay dos familias de símbolos: las \textbf{etapas} ($n$, $t_{i}$, $c_{i}$, $d_{i}$, $B$) y los \textbf{candidatos de auditoría} ($N$, $R$, $r$, $S_{j}$, $\Delta $, $a_{j}$). V2 las une con $B_{c}$, y V3 añade el grafo $G =$ ($V$, E). Para un entero $x \ge  0$, $\lambda (x) = \lfloor \log _{2} \max (x, 1)\rfloor  + 1$ es su número de bits en binario.
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.104\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.396\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.128\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.367\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Símbolo} & \textbf{Significado} & \textbf{Problemas} & \textbf{Valor en el JSON} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+$n$ & Número de etapas, indexadas por $i \in  \{1,\dots ,n\}$ & P1, V2, V3 & 20 \\
+$B$ & Presupuesto de aceleración, tomado como valor numérico; ocupa $\lambda (B) = \Theta (\log  B)$ bits & P1, V3 & 72 (7 bits, porque $2^{6} \le  72 < 2^{7}$) \\
+$t_{i}$ & Duración normal de la etapa $i$ & P1, V2, V3 & entre 16 y 35; $\Sigma t_{i} = 501$ \\
+$c_{i}$ & Costo de acelerar la etapa $i$ & P1, V2, V3 & entre 5 y 17; $\Sigma c_{i} = 224$ \\
+$d_{i}$ & Reducción de tiempo si se acelera la etapa $i$, con $0 \le  d_{i} \le  t_{i}$ & P1, V2, V3 & entre 4 y 13; $\Sigma d_{i} = 165$ \\
+$N$ & Número de candidatos (pares etapa–variante), indexados por $j \in  \{1,\dots ,N\}$; corresponde a la $n$ del PDF [D10] & P2, V1, V2 & 35 (20 completas $+ 15$ parciales) \\
+$r$ & Número de categorías de riesgo & P2, V1, V2 & 12 \\
+$R$ & Conjunto de categorías, con $|R| = r$ & P2, V1, V2 & $\{R01,\dots ,R12\}$ \\
+$S_{j}$ & Categorías que cubre el candidato $j$, con $S_{j} \subseteq  R$ & P2, V1, V2 & $|S_{j}|$ entre 1 y 4; $\Sigma |S_{j}| = 95$ (verificado por código) \\
+$\Delta $ & $\Delta  = \max _{j} |S_{j}|$; corresponde a la $d$ de la cota $H(d)$ del PDF [D10] & P2, V1 & 4 \\
+$a_{j}$ & Costo de auditar el candidato $j$, con $a_{j} > 0$; viene del campo \code{costo} de cada elemento de \code{variaciones\_\allowbreak{}auditoria} & V1, V2 & parcial entre 3 y 5; completa entre 6 y 8 \\
+$a(C)$ & Costo de una cobertura: $a(C) = \Sigma _{j\in C} a_{j}$ & V1, V2 & — \\
+$B_{c}$ & Presupuesto conjunto para acelerar y auditar & V2 & 100 (7 bits) \\
+$a^{*}$ & Calculado: costo mínimo de una cobertura de $R$. No es dato del JSON & V2 & 24 (valor calculado) \\
+$G =$ ($V$, E) & Grafo dirigido acíclico del flujo, con $V = \{1,\dots ,n\}$ las etapas ($|V| = n$) & V3 & en el JSON, la cadena $E01\to \dots \to E20$; para V3, instancia generada [D5] \\
+$m$ & Número de aristas, $m = |E|$ & V3 & 19 en la cadena; para V3, instancia generada \\
+$\theta _{A}(i)$ & Peso de la etapa $i$ dado A: $t_{i} - d_{i}\cdot [i \in  A]$ & V3 & — \\
+$\mathcal{P}(G)$ & Conjunto de caminos dirigidos de $G$ con al menos un vértice & V3 & — \\
+\end{longtable}
+}
+
+\textbf{Símbolos auxiliares.}
+
+\begin{itemize}
+\item $A \subseteq  \{1..n\}$: etapas aceleradas. $C \subseteq  \{1..N\}$: candidatos auditados.
+\item $D(A) = \Sigma t_{i} - \Sigma _{i\in A} d_{i}$: duración de la cadena. $L(A)$: duración de la ruta crítica en el DAG.
+\item $H(k) = 1 +$ 1/2 $+ \dots  + 1/k$. En el JSON, $H(\Delta ) = H(4) =$ 25/12 $\approx  2{,}083$ y $H_{r} = H(12) =$ 86021/27720 $\approx  3{,}103$.
+\item $K$ y $\tau $: umbrales de las versiones de decisión.
+\end{itemize}
+
+\textbf{Símbolos locales por sección.} Estas letras cambian de significado entre secciones, y cada sección define el suyo. No se listan los índices ($i$, $j$, e, $v$, u, $\ell $) ni las variables auxiliares de una sola demostración.
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.150\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.845\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Símbolo} & \textbf{Significado según la sección} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+a & \ref{s:25.5}: exponente del ajuste $t \approx  c\cdot x^{a}$. En el resto, $a_{j}$ y $a(C)$ son costos de auditar \\
+A, $B$ & \ref{s:6.2}: las dos partes de una cobertura óptima. \ref{s:21.4}: dos filas de categorías. En el resto, etapas aceleradas y presupuesto \\
+$C$ & \ref{s:22.1}: costo acumulado en el pseudocódigo. En el resto, candidatos elegidos \\
+$c$ & \ref{s:25}: constante del ajuste $c\cdot T$. En el resto, $c_{i}$ es el costo de acelerar \\
+$D$ & \ref{s:17.1}: reducción acumulada. \ref{s:22}: $D$, $D(A)$, $D^{*}$ y $D_{r}$ son reducciones. En el resto, $D(A)$ es la duración \\
+E & \ref{s:9}, \ref{s:13}, \ref{s:14v3}, \ref{s:28} y \ref{s:29}: aristas. \ref{s:19}: tamaño total de los conjuntos elegidos. \ref{s:22}: etapas con $c_{i} \le  B$ \\
+$f$ & \ref{s:12} y \ref{s:13}: función de la reducción. \ref{s:v1exacto} y \ref{s:27.4}: tabla de la DP de coberturas \\
+$F$ & \ref{s:3.3} y \ref{s:5.3}: conjunto factible. \ref{s:16.6} y \ref{s:30}: fila de la DP. \ref{s:17.1} y \ref{s:29.2}: número de subconjuntos factibles \\
+$G$ & \ref{s:9}, \ref{s:13}, \ref{s:14v3}, \ref{s:28} y \ref{s:29}: grafo. \ref{s:19.3} y \ref{s:26.3}: veces que se cumple la línea 13 \\
+$H$ & \ref{s:22}: valor que devuelve la heurística. En el resto, $H(k)$ es el número armónico \\
+$k$ & \ref{s:13}: umbral de Vertex Cover. \ref{s:17.2}: tamaño del subconjunto. \ref{s:19}, \ref{s:20}, \ref{s:26} y \ref{s:27}: candidatos que elige el voraz. \ref{s:21.4}: parámetro de la familia. \ref{s:29.3}: etapas que acelera la heurística \\
+$L$ & \ref{s:9} y \ref{s:28}: $L(A)$, duración de la ruta crítica. \ref{s:12.2}: máximo de bits. \ref{s:19.5}: listas inversas $L[e]$. \ref{s:26.4}: $\mathrm{mcm}(1, \dots , r)$ \\
+$m$ & \ref{s:9}, \ref{s:13}, \ref{s:14v3}, \ref{s:28} y \ref{s:29}: número de aristas. \ref{s:17.1}: entero que codifica un subconjunto. \ref{s:19.3} y \ref{s:26.3}: parámetro de la familia del peor caso. \ref{s:22}: tamaño de E. \ref{s:26.4}: tamaño de $S_{j}$. \ref{s:27.5}: etapas que caben \\
+$M$ & \ref{s:7cota}: costo de $S_{1}$. \ref{s:16.5}: veces que se cumple la línea 6. \ref{s:22} y \ref{s:23}: parámetro de las familias adversarias \\
+$p$ & \ref{s:7} y \ref{s:11}: interacción parcial. \ref{s:17.2}: subconjuntos revisados de tamaño $k^{*}$. \ref{s:19.3prom} y \ref{s:23.2}: probabilidad. \ref{s:22.2}: niveles, con $m = 2^{p}$ \\
+$P$ & \ref{s:9} y \ref{s:28}: camino. \ref{s:17.2} y \ref{s:27.4}: máscaras $P_{j}$. \ref{s:22.3}: conjunto de etapas anteriores a $s$. En «$P \neq $ NP», la clase $P$ \\
+$r$ & \ref{s:12}: número de objetos de la Mochila. En el resto, número de categorías \\
+$s$ & \ref{s:9}: tiempos de inicio. \ref{s:20}: tamaño de $S_{j}$. \ref{s:22.3}: etapa crítica del voraz. \ref{s:28.2}: número de fuentes \\
+$S$ & \ref{s:12}: subconjunto elegido en la Mochila. En el resto, $S_{j}$ son las categorías del candidato $j$ \\
+$t$ & \ref{s:3} en adelante: $t_{i}$, duración. \ref{s:20} y \ref{s:26}: paso del voraz. \ref{s:25}: tiempo medido \\
+$T$ & \ref{s:9}: duración total en la formulación lineal. En el resto, número de operaciones \\
+$U$ & \ref{s:6}, \ref{s:19}, \ref{s:20} y \ref{s:26}: categorías sin cubrir. \ref{s:13}: vertex cover. \ref{s:16.5}, \ref{s:17.1}, \ref{s:28.2} y \ref{s:29.2}: número de mejoras \\
+$V$ & \ref{s:3.4} y \ref{s:11}: $V(A)$, reducción. \ref{s:9}, \ref{s:13}, \ref{s:14v3}, \ref{s:28} y \ref{s:29}: vértices. \ref{s:12}: umbral de valor. \ref{s:27.4}: número de mejoras \\
+$W$ & \ref{s:3.4} y \ref{s:12}: capacidad de la Mochila. \ref{s:19.3} y \ref{s:26.3}: número de mejoras. \ref{s:22.2}: $W(m)$, costo de ordenar. \ref{s:29.2}: veces que mejora el óptimo. \ref{s:30}: $a(C_{v})$, costo de la cobertura voraz \\
+$x$ & \ref{s:3}, \ref{s:8} y \ref{s:27}: variables binarias de aceleración. \ref{s:25.5}: tamaño en el ajuste \\
+$X$ & \ref{s:v1exacto} y \ref{s:27.4}: máscara de categorías. \ref{s:28.2} y \ref{s:29.2}: veces que cambia el máximo \\
+Y & \ref{s:27.4}: máscara de categorías. \ref{s:28.3} y \ref{s:28.4}: etapas no críticas \\
+\end{longtable}
+}
+
+\subsection{P1: formalización y ejemplo}\label{s:3}
+
+P1 es literalmente una Mochila 0/1 con valor $d_{i}$, peso $c_{i}$ y capacidad $B$.
+
+\subsubsection{Tamaño de la entrada}\label{s:3.1}
+
+Los parámetros son \textbf{$n$}, el número de etapas, y \textbf{$B$}, el presupuesto tomado como \textbf{valor numérico}. La longitud de la codificación es:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+|I_1| = \sum_{i=1}^{n} \big[\lambda(t_i) + \lambda(c_i) + \lambda(d_i)\big] + \lambda(B)
+$}
+\]
+
+Con $t_{\mathrm{max}} = \max  t_{i}$ (y lo mismo para $c$ y $d$), como cada $\lambda (\cdot ) \ge  1$ y $\lambda $ es no decreciente:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+3n + \lambda(B) \;\le\; |I_1| \;\le\; n\,[\lambda(t_{\max}) + \lambda(c_{\max}) + \lambda(d_{\max})] + \lambda(B)
+$}
+\]
+
+\begin{itemize}
+\item \textbf{Cota superior.} Siempre vale $|I_{1}| = O(n\cdot (\log  t_{\mathrm{max}} + \log  c_{\mathrm{max}} + \log  d_{\mathrm{max}}) + \log  B)$.
+\item \textbf{$\Theta $.} Vale cuando los valores son de magnitud comparable, como en el JSON y en [D8]: $t_{i} \le  35$, $c_{i} \le  17$ y $d_{i} \le  13$, así que cada $\lambda  \le  6$ y $|I_{1}| = \Theta (n + \log  B)$.
+\item \textbf{Bits de $B$.} $B$ ocupa $\lambda (B) = \Theta (\log  B)$ bits; en el JSON, $\lambda (72) = 7$. Los separadores de una codificación autodelimitada solo cambian $|I_{1}|$ en un factor constante.
+\end{itemize}
+
+\textbf{Bits exactos del JSON (verificado por código).} $\Sigma \lambda (t_{i}) = 103$, $\Sigma \lambda (c_{i}) = 79$, $\Sigma \lambda (d_{i}) = 71$ y $\lambda (72) = 7$, así que $|I_{1}| = 260$ bits. Si $n$ también se codifica explícitamente, se suma $\lambda (20) = 5$ y quedan 265 bits.
+
+\textbf{Por qué el valor de $B$ no es lo mismo que su tamaño.} Por definición de $\lambda $, $B \ge  2^{\lambda (B) - 1}$. Entonces una cantidad de la forma $n\cdot B$ cumple $n\cdot B \ge  n\cdot 2^{\lambda (B) - 1}$: es exponencial en el número de bits de $B$. Esta es la base para explicar después por qué un costo $O(n\cdot B)$ es pseudo-polinomial.
+
+\textbf{Por qué $n$ y $B$ son los parámetros adecuados.} $n$ es el número de decisiones binarias y fija el espacio de $2^{n}$ soluciones. $B$ es la única magnitud cuyo valor acota la dimensión de presupuesto. Con $t_{i}$, $c_{i}$ y $d_{i}$ acotados, ($n$, $\log  B$) determina $|I_{1}|$.
+
+\subsubsection{Instancia}\label{s:3.2}
+
+$I_{1} = \langle (t_{i}, c_{i}, d_{i})_{i=1}^{n}, B\rangle $. Los dominios que no fija el enunciado están marcados \textbf{(Supuesto)} y se agrupan en [S1].
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.140\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.258\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.167\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.430\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Parámetro} & \textbf{Significado} & \textbf{Dominio} & \textbf{Origen} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+$n$ & número de etapas & entero, $n \ge  1$ & \textbf{(Supuesto)}: descarta la instancia vacía \\
+$t_{i}$ & duración normal de la etapa $i$ & entero, $t_{i} \ge  0$ & \textbf{(Supuesto)}: es una duración \\
+$c_{i}$ & costo de acelerar la etapa $i$ & entero, $c_{i} \ge  0$ & \textbf{(Supuesto)}: entero para indexar la DP por presupuesto; no negativo porque es un costo \\
+$d_{i}$ & reducción si se acelera la etapa $i$ & entero, $0 \le  d_{i} \le  t_{i}$ & enunciado (PDF 4.1); la integralidad es \textbf{(Supuesto)} \\
+$B$ & presupuesto de aceleración & entero, $B \ge  0$ & enunciado ($B$ entero); $B \ge  0$ es \textbf{(Supuesto)} \\
+\end{longtable}
+}
+
+\begin{itemize}
+\item \textbf{El orden de las etapas no afecta a P1.} $D(A)$ y la restricción son sumas, y la suma es conmutativa: para cualquier permutación $\pi $ de $\{1..n\}$, la instancia permutada tiene los mismos factibles y los mismos valores de $D$, con A reemplazado por $\pi (A)$. Por eso el campo \code{flujo} del JSON no forma parte de $I_{1}$; solo entra en V3.
+\item \textbf{Caso trivial.} Si $B \ge  \Sigma c_{i}$, entonces $A = \{1..n\}$ es factible y es óptimo, porque cada $d_{i} \ge  0$. Solo interesan las instancias con $B < \Sigma c_{i}$, como la del JSON ($72 < 224$).
+\end{itemize}
+
+\subsubsection{Salida}\label{s:3.3}
+
+La salida es $A \subseteq  \{1..n\}$, el conjunto de etapas aceleradas [S2]; de forma equivalente, $x \in  \{0,1\}^{n}$ con $x_{i} = 1$ si y solo si $i \in  A$.
+
+El conjunto factible es $F(I_{1}) = \{A \subseteq  \{1..n\}$ : $\Sigma _{i\in A} c_{i} \le  B\}$. Es no vacío, porque $\emptyset  \in  F$ ya que $0 \le  B$, y finito, porque $|F| \le  2^{n}$. Por lo tanto \textbf{siempre existe un óptimo}: P1 nunca es infactible.
+
+\subsubsection{Objetivo y equivalencia con la Mochila 0/1}\label{s:3.4}
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\begin{gathered}
+\min_{A \subseteq \{1,\dots,n\}} D(A) = \sum_{i=1}^{n} t_i - \sum_{i \in A} d_i \\
+\text{sujeto a} \quad \sum_{i \in A} c_i \le B
+\end{gathered}
+$}
+\]
+
+\textbf{La duración está bien definida.} $D(A) = \Sigma _{i\notin A} t_{i} + \Sigma _{i\in A}$ ($t_{i} - d_{i}$), y cada término es $\ge  0$ por [S1]. Aquí se usa $d_{i} \le  t_{i}$.
+
+\textbf{Deducción de la equivalencia.} Sean $T_{0} = \Sigma t_{i}$, que no depende de A, y $V(A) = \Sigma _{i\in A} d_{i}$. Entonces $D(A) = T_{0} - V(A)$, y para A, $A' \in  F$:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+D(A) \le D(A') \iff T_0 - V(A) \le T_0 - V(A') \iff V(A) \ge V(A')
+$}
+\]
+
+Por lo tanto \code{argmin\_F} $D =$ \code{argmax\_F} $V$, y $\min _{F} D = T_{0} - \max _{F} V$.
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.497\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.497\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Mochila 0/1} & \textbf{P1} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+objeto $i$ & etapa $i$ \\
+valor $v_{i}$ & $d_{i}$ \\
+peso $w_{i}$ & $c_{i}$ \\
+capacidad $W$ & $B$ \\
+subconjunto elegido & A \\
+maximizar $\Sigma _{i\in A} v_{i}$ con $\Sigma _{i\in A} w_{i} \le  W$ & maximizar $\Sigma _{i\in A} d_{i}$ con $\Sigma _{i\in A} c_{i} \le  B$ \\
+\end{longtable}
+}
+
+Los $t_{i}$ no aparecen en la Mochila: solo trasladan el valor óptimo en la constante $T_{0}$. La correspondencia también funciona en sentido inverso ($t_{i} = d_{i} = v_{i}$ y $c_{i} = w_{i}$); eso se usará en la reducción.
+
+\subsubsection{Versión de decisión}\label{s:3.5}
+
+\textbf{P1-DEC.} Dados $I_{1}$ y un entero $K \ge  0$, ¿existe $A \subseteq  \{1..n\}$ con $\Sigma _{i\in A} c_{i} \le  B$ y $\Sigma _{i\in A} d_{i} \ge  K$?
+
+En términos de duración, con umbral $\tau $: ¿existe $A \in  F$ con $D(A) \le  \tau $? Ambas son equivalentes con $K = T_{0} - \tau $.
+
+\subsubsection{Ejemplo: E01–E05 con $B = 26$}\label{s:4}
+
+De los 32 subconjuntos, 18 son factibles; el óptimo se da al final, para recalcular la tabla primero.
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}rlrrr@{}}
+\toprule
+\textbf{$i$} & \textbf{Etapa} & \textbf{$t_{i}$} & \textbf{$c_{i}$} & \textbf{$d_{i}$} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & E01 & 18 & 7 & 5 \\
+2 & E02 & 24 & 12 & 9 \\
+3 & E03 & 16 & 5 & 4 \\
+4 & E04 & 30 & 16 & 12 \\
+5 & E05 & 22 & 9 & 6 \\
+\end{longtable}
+}
+
+Totales: $T_{0} = \Sigma t_{i} = 110$, $\Sigma c_{i} = 49$ y $\Sigma d_{i} = 36$. La tabla va ordenada por cardinalidad y, dentro de cada una, en orden lexicográfico (1, 5, 10, 10, 5 y 1 filas). $D(A) = 110 - \Sigma d$ se escribe solo para los factibles.
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}rlrlrl@{}}
+\toprule
+\textbf{\#} & \textbf{A} & \textbf{$\Sigma c$} & \textbf{¿$\Sigma c \le  26$?} & \textbf{$\Sigma d$} & \textbf{$D(A)$} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & $\emptyset $ & 0 & sí & 0 & 110 \\
+2 & $\{1\}$ & 7 & sí & 5 & 105 \\
+3 & $\{2\}$ & 12 & sí & 9 & 101 \\
+4 & $\{3\}$ & 5 & sí & 4 & 106 \\
+5 & $\{4\}$ & 16 & sí & 12 & 98 \\
+6 & $\{5\}$ & 9 & sí & 6 & 104 \\
+7 & $\{1,2\}$ & 19 & sí & 14 & 96 \\
+8 & $\{1,3\}$ & 12 & sí & 9 & 101 \\
+9 & $\{1,4\}$ & 23 & sí & 17 & 93 \\
+10 & $\{1,5\}$ & 16 & sí & 11 & 99 \\
+11 & $\{2,3\}$ & 17 & sí & 13 & 97 \\
+12 & $\{2,4\}$ & 28 & no & 21 & — \\
+13 & $\{2,5\}$ & 21 & sí & 15 & 95 \\
+14 & $\{3,4\}$ & 21 & sí & 16 & 94 \\
+15 & $\{3,5\}$ & 14 & sí & 10 & 100 \\
+16 & $\{4,5\}$ & 25 & sí & 18 & 92 \\
+17 & $\{1,2,3\}$ & 24 & sí & 18 & 92 \\
+18 & $\{1,2,4\}$ & 35 & no & 26 & — \\
+19 & $\{1,2,5\}$ & 28 & no & 20 & — \\
+20 & $\{1,3,4\}$ & 28 & no & 21 & — \\
+21 & $\{1,3,5\}$ & 21 & sí & 15 & 95 \\
+22 & $\{1,4,5\}$ & 32 & no & 23 & — \\
+23 & $\{2,3,4\}$ & 33 & no & 25 & — \\
+24 & $\{2,3,5\}$ & 26 & sí & 19 & 91 \\
+25 & $\{2,4,5\}$ & 37 & no & 27 & — \\
+26 & $\{3,4,5\}$ & 30 & no & 22 & — \\
+27 & $\{1,2,3,4\}$ & 40 & no & 30 & — \\
+28 & $\{1,2,3,5\}$ & 33 & no & 24 & — \\
+29 & $\{1,2,4,5\}$ & 44 & no & 32 & — \\
+30 & $\{1,3,4,5\}$ & 37 & no & 27 & — \\
+31 & $\{2,3,4,5\}$ & 42 & no & 31 & — \\
+32 & $\{1,2,3,4,5\}$ & 49 & no & 36 & — \\
+\end{longtable}
+}
+
+\textbf{Controles para el recálculo.}
+
+\begin{enumerate}
+\item Ningún conjunto de 4 o 5 etapas es factible: el de 4 más barato cuesta $49 - 16 = 33 > 26$, y por [S1] añadir etapas no baja el costo. Eso descarta las filas 27–32 sin sumar.
+\item Entre los de 3 etapas solo son factibles $\{1,2,3\}$, $\{1,3,5\}$ y $\{2,3,5\}$.
+\item Cada fila de 4 etapas cumple $\Sigma c = 49 - c_{\mathrm{faltante}}$ y $\Sigma d = 36 - d_{\mathrm{faltante}}$. Ejemplo, fila 27: $49 - 9 = 40$ y $36 - 6 = 30$.
+\item La fila 24 da $\Sigma c = 26$ exactamente, y \textbf{sí} es factible porque la restricción es $\le $.
+\end{enumerate}
+
+\textbf{Óptimo.} $A^{*} = \{2, 3, 5\}$, es decir, acelerar E02, E03 y E05. Usa $\Sigma c = 26 = B$, logra $\Sigma d = 19$ y $D(A^{*}) = 91$. Es único: el siguiente valor, $D = 92$, lo alcanzan $\{4,5\}$ y $\{1,2,3\}$. El óptimo no contiene E04, la etapa de mayor $d_{i}$, así que elegir siempre la mayor reducción no garantiza el óptimo.
+
+\textbf{Versión de decisión en el ejemplo.} Con $K = 19$ la respuesta es «sí» (testigo $A^{*} = \{2, 3, 5\}$); con $K = 20$ es «no», porque ninguna fila factible alcanza $\Sigma d \ge  20$.
+
+\subsection{P2: formalización}\label{s:5}
+
+P2 es literalmente Set Cover sobre el universo $R$, con $N = 35$ candidatos y $r = 12$ categorías en el JSON.
+
+\textbf{Nota obligatoria [D10].} $N$ corresponde a la $n$ del PDF oficial («número de interacciones candidatas»), y $\Delta $ corresponde a la $d$ de la cota $H(d)$.
+
+\subsubsection{Tamaño de la entrada}\label{s:5.1}
+
+Los parámetros son \textbf{$N$}, el número de candidatos, y \textbf{$r$}, el número de categorías. A diferencia de P1, en P2 no hay magnitudes numéricas: todo son identificadores de conjuntos. Hay dos codificaciones estándar:
+
+\begin{itemize}
+\item \textbf{Listas.} Cada $S_{j}$ se da como lista de identificadores de $\lambda (r) = \Theta (\log  r)$ bits: $|I_{2}| = \Theta ((N + \Sigma _{j} |S_{j}|)\cdot \log  r)$.
+\item \textbf{Matriz de incidencia.} $N \times  r$ bits, con $M[j][e] = 1$ si y solo si $e \in  S_{j}$: $|I_{2}| = \Theta (N\cdot r)$.
+\end{itemize}
+
+Las dos son polinómicamente equivalentes. Por un lado, $\Sigma _{j} |S_{j}| \le  N\cdot \Delta  \le  N\cdot r$, así que ambas están acotadas por un polinomio en ($N$, $r$). Por otro lado, $N \le  |I_{2}|$ siempre, y \textbf{bajo la precondición de factibilidad} se cumple $r \le  \Sigma _{j} |S_{j}| \le  |I_{2}|$. Sin esa precondición, en la codificación por listas $r$ solo ocupa $\lambda (r)$ bits y $r \le  |I_{2}|$ puede fallar.
+
+$N$ y $r$ son los parámetros adecuados: $N$ es el número de decisiones binarias ($2^{N}$ subconjuntos) y $r$ el tamaño del universo. Con ellos, $|I_{2}|$ queda determinado salvo un factor polinómico. En P2 no aparece la distinción entre valor y bits que tenía $B$ en P1.
+
+En el JSON: $N = 35$, $r = 12$, $\Delta  = 4$, $\Sigma _{j} |S_{j}| = 72$ (completas) $+ 23$ (parciales) $= 95$, verificado por código, y $N\cdot r = 420$.
+
+\subsubsection{Instancia}\label{s:5.2}
+
+$I_{2} = \langle R, (S_{j})_{j=1}^{N}\rangle $, con $R = \{1, \dots , r\}$, $r \ge  1$, y $S_{j} \subseteq  R$ para cada $j$.
+
+\begin{itemize}
+\item \textbf{Precondición de factibilidad:} $\bigcup _{j} S_{j} = R$. En el JSON se cumple; en las instancias generadas se repara antes de usarlas [D8].
+\item \textbf{Lectura del JSON [D3].} Cada candidato $j$ es un par (etapa, variante) de \code{variaciones\_\allowbreak{}auditoria}, y $S_{j}$ es su campo \code{riesgos\_\allowbreak{}cubiertos}. El campo \code{riesgos\_\allowbreak{}cubiertos\_\allowbreak{}auditoria\_\allowbreak{}completa} coincide con la variante completa de la misma etapa, así que no genera un candidato adicional. Ni $a_{j}$ [S4] ni la \code{importancia} [D2] forman parte de $I_{2}$.
+\item \textbf{Orden [D11].} El problema es invariante bajo permutaciones de los índices $j$, pero el desempate del voraz no: por eso el orden queda fijado. $j = 1$ es (E01, parcial), $j = 2$ es (E01, completa), $j = 3$ es (E02, parcial), \ldots{}, $j = 35$ es (E20, completa).
+\end{itemize}
+
+\subsubsection{Salida}\label{s:5.3}
+
+La salida es $C \subseteq  \{1..N\}$ con $\bigcup _{j\in C} S_{j} = R$. El conjunto factible $F_{2} = \{C$ : $\bigcup _{j\in C} S_{j} = R\}$ es finito ($|F_{2}| \le  2^{N}$) y es no vacío si y solo si se cumple la precondición, porque en ese caso $C = \{1..N\} \in  F_{2}$. Bajo la precondición, \textbf{siempre existe un óptimo}.
+
+\textbf{Cota inferior.} Para toda $C \in  F_{2}$:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+r = |R| = \Big|\bigcup_{j \in C} S_j\Big| \le \sum_{j \in C} |S_j| \le |C| \cdot \Delta \quad\Longrightarrow\quad |C| \ge \lceil r/\Delta \rceil
+$}
+\]
+
+En el JSON, $\lceil 12/4\rceil  = 3$. El óptimo de control es 4: la cota no tiene por qué alcanzarse.
+
+\subsubsection{Objetivo}\label{s:5.4}
+
+Se minimiza $|C|$ sujeto a $\bigcup _{j\in C} S_{j} = R$ [S4]. Con variables binarias $y_{j} \in  \{0,1\}$, donde $y_{j} = 1$ si y solo si $j \in  C$:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\begin{gathered}
+\min \sum_{j=1}^{N} y_j \quad \text{sujeto a} \quad \sum_{j:\, e \in S_j} y_j \ge 1 \;\; \forall e \in R, \\
+y \in \{0,1\}^N
+\end{gathered}
+$}
+\]
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.511\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.484\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Set Cover} & \textbf{P2} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+universo $U$ & $R$, las categorías de riesgo \\
+$|U|$ & $r$ \\
+familia de conjuntos & $(S_{j})$, los candidatos (etapa, variante) \\
+número de conjuntos ($n$ en el PDF) & $N$ [D10] \\
+tamaño máximo de un conjunto ($d$ en el PDF) & $\Delta $ [D10] \\
+subcolección que cubre $U$ & $C$ \\
+minimizar el número de conjuntos & minimizar $|C|$ \\
+\end{longtable}
+}
+
+\subsubsection{Versión de decisión}\label{s:5.5}
+
+\textbf{P2-DEC.} Dados $I_{2}$ y un entero $K \ge  0$, ¿existe $C \subseteq  \{1..N\}$ con $|C| \le  K$ y $\bigcup _{j\in C} S_{j} = R$?
+
+La NP-dureza se demuestra en la sección \ref{s:13} por reducción desde Vertex Cover, según la Proposición 4.3.1 del PDF, que cita a Karp (1972, «Reducibility Among Combinatorial Problems»), donde Set Covering figura entre los 21 problemas NP-completos [D9].
+
+\subsection{V1: cobertura ponderada}\label{s:7}
+
+V1 solo cambia el objetivo de P2: de minimizar $|C|$ a minimizar el costo $a(C)$.
+
+\textbf{Supuestos que resuelven la ambigüedad del enunciado.} \textbf{(Supuesto [D1])} Se ponderan los candidatos: cada interacción $j$ tiene un costo $a_{j} > 0$ y se minimiza el costo total; las categorías no se ponderan [D2]. \textbf{(Supuesto)} Cada $a_{j}$ es entero y sale del campo \code{costo} de \code{variaciones\_\allowbreak{}auditoria}.
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.144\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.369\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.482\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Elemento} & \textbf{P2} & \textbf{V1} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Entrada & $I_{2} = \langle R, (S_{j})\rangle $ & $I_{\mathrm{V1}} = \langle R, (S_{j}, a_{j})\rangle $, con $a_{j}$ entero $> 0$, del campo \code{costo} del JSON (entre 3 y 8) \\
+Tamaño & $\Theta ((N + \Sigma |S_{j}|)\cdot \log  r)$ & se suman los bits de los costos, $\Sigma  \lambda (a_{j})$; con $a_{j}$ acotados es $\Theta (N)$ y los parámetros siguen siendo $N$ y $r$ \\
+Restricción & $\bigcup  S_{j}$ sobre $C = R$ & igual, con la misma precondición \\
+Objetivo & $\min  |C|$ & $\min  a(C) = \Sigma  a_{j}$ sobre $j \in  C$ \\
+Decisión & ¿$|C| \le  K$? & ¿existe una cobertura con $a(C) \le  K$? \\
+Cota del voraz & $H(\Delta )$ sobre el número de conjuntos (Johnson, 1974) & $H(\Delta )$ sobre el costo, con la regla de razón mínima $a_{j}$ / $|S_{j} \cap  U|$ (Chvátal, 1979) \\
+\end{longtable}
+}
+
+Con variables binarias:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\begin{gathered}
+\min \sum_{j=1}^{N} a_j y_j \quad \text{sujeto a} \quad \sum_{j:\, e \in S_j} y_j \ge 1 \;\; \forall e \in R, \\
+y \in \{0,1\}^N
+\end{gathered}
+$}
+\]
+
+\textbf{Tres observaciones de modelado.}
+
+\begin{enumerate}
+\item \textbf{P2 es el caso particular $a_{j} = 1$.} En ese caso $a(C) = |C|$, así que V1 es al menos tan difícil como P2 (transformación identidad) [D9].
+\item \textbf{La parcial deja de estar dominada.} Es más barata, por ejemplo en E01 la parcial cuesta 3 y la completa 6, así que puede formar parte del óptimo.
+\item \textbf{Ningún óptimo usa las dos variantes de una etapa.} Si $C$ contiene la parcial $p$ y la completa $q$ de una misma etapa, entonces $S_{p} \subseteq  S_{q}$ y $C \setminus  \{p\}$ sigue cubriendo $R$ con costo $a(C) - a_{p} < a(C)$, porque $a_{p} > 0$. Esto justifica exigir $a_{j} > 0$. El voraz sí puede elegir ambas, y [D3] lo permite.
+\end{enumerate}
+
+\textbf{Valores de control del JSON.} $a^{*} = 24$ (calculado). El voraz ponderado con el orden [D11] da 25, valor verificado por código. La razón 25/24 $\approx  1{,}042$ cumple la cota $H(4) \approx  2{,}083$. La importancia de los riesgos sigue fuera del modelo [D2].
+
+\subsubsection{Formalización para el algoritmo voraz}\label{s:26.1}
+
+\textbf{Entrada.} $I_{\mathrm{V1}} = \langle R, (S_{j}, a_{j})\rangle $, donde:
+
+\begin{itemize}
+\item $R = \{1, \dots , r\}$ es el conjunto de categorías;
+\item $S_{1}$, \ldots{}, $S_{N} \subseteq  R$ son los candidatos;
+\item cada $a_{j}$ es un entero mayor que 0 [D1].
+\end{itemize}
+
+La instancia es factible si $S_{1} \cup  \dots  \cup  S_{N} = R$. Si no lo es, el algoritmo responde «infactible», igual que en P2.
+
+\textbf{Solución factible.} Un $C \subseteq  \{1, \dots , N\}$ tal que la unión de $S_{j}$ sobre $j \in  C$ es $R$.
+
+\textbf{Objetivo.} Minimizar $a(C) = \Sigma _{j \in  C} a_{j}$.
+
+\begin{itemize}
+\item $a^{*}$ es el mínimo de $a(C)$.
+\item $C^{*}$ es una cobertura con $a(C^{*}) = a^{*}$.
+\item Existe porque hay un número finito de coberturas y, si la instancia es factible, $\{1, \dots , N\}$ es una.
+\end{itemize}
+
+\textbf{Relación con P2.} P2 es el caso $a \equiv  1$, en el que $a(C) = |C|$.
+
+Con pesos, minimizar el costo y minimizar el número de candidatos son problemas distintos:
+
+\begin{itemize}
+\item En el JSON, la cobertura más pequeña tiene 4 candidatos y la más barata cuesta 24 (sección \ref{s:7}).
+\item En la familia de la sección \ref{s:7cota}, la cobertura más pequeña es $\{R\}$, que cuesta $M$. La más barata son los $r$ unitarios, que cuestan $r$.
+\end{itemize}
+
+\textbf{(Supuesto [S10])} Los $a_{j}$ son enteros y $a_{\mathrm{max}}\cdot r$ cabe en una palabra. Así, en el modelo [S6], multiplicar $a_{j}$ por una ganancia cuesta 1.
+
+\subsection{V2: presupuesto conjunto}\label{s:8}
+
+V2 decide a la vez qué acelerar y qué auditar con un solo presupuesto $B_{c}$, que en el JSON vale 100.
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.161\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.269\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.565\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Elemento} & \textbf{Base} & \textbf{V2} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Entrada & $I_{1}$ e $I_{\mathrm{V1}}$ por separado & $I_{\mathrm{V2}} = \langle (t_{i}, c_{i}, d_{i})$ para $i =$ 1..n, $R$, ($S_{j}$, $a_{j}$) para $j =$ 1..N, $B_{c}\rangle $, con $B_{c}$ entero $\ge  0$; $B_{c}$ reemplaza a $B$ \\
+Tamaño & ($n$, $B$) en P1; ($N$, $r$) en P2 & parámetros ($n$, $N$, $r$, $B_{c}$), con $B_{c}$ tomado por su valor; ocupa $\lambda (B_{c}) = \Theta (\log  B_{c})$ bits \\
+Salida & A, o bien $C$ & el par (A, $C$), con $A \subseteq  \{1..n\}$ y $C \subseteq  \{1..N\}$ \\
+Restricciones & $\Sigma c_{i} \le  B$; cubrir $R$ & (i) $\Sigma  c_{i}$ sobre $A + a(C) \le  B_{c}$; (ii) la unión de $S_{j}$ sobre $C$ es $R$ \\
+Objetivo & $\min  D(A)$ & $\min  D(A) = \Sigma t_{i} - \Sigma  d_{i}$ sobre A; $C$ no aparece: solo consume presupuesto \\
+Decisión & — & ¿existe (A, $C$) que cumpla (i) y (ii) con $\Sigma  d_{i}$ sobre $A \ge  K$? \\
+\end{longtable}
+}
+
+\textbf{Supuestos.} \textbf{(Supuesto [D4])} Un único presupuesto $B_{c}$ cubre a la vez la aceleración y la auditoría, y cubrir las $r$ categorías es obligatorio. \textbf{(Supuesto)} Auditar no cambia ninguna duración, así que el objetivo es solo la duración total. \textbf{(Supuesto)} Los costos de auditoría son los $a_{j}$ de V1.
+
+\textbf{Formulación con variables binarias} $x \in  \{0,1\}^{n}$ (aceleración) y $y \in  \{0,1\}^{N}$ (auditoría):
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\begin{gathered}
+\min \; \sum_{i=1}^{n} t_i - \sum_{i=1}^{n} d_i x_i \\
+\text{sujeto a} \quad \sum_{i=1}^{n} c_i x_i + \sum_{j=1}^{N} a_j y_j \le B_c, \\
+\sum_{j:\, e \in S_j} y_j \ge 1 \;\; \forall e \in R
+\end{gathered}
+$}
+\]
+
+La variable y aparece solo en las restricciones: no acorta ninguna etapa, solo consume presupuesto.
+
+\textbf{Contraste de notación [Convención].} $c_{i}$ (minúscula, con subíndice) es el costo de acelerar la etapa $i$. $C$ (mayúscula, sin subíndice) es el conjunto de candidatos auditados. Sus costos se escriben $a_{j}$, nunca $c_{j}$.
+
+\textbf{Condición de infactibilidad.} La instancia es factible si y solo si se cumplen dos cosas: $\bigcup _{j} S_{j} = R$, y $a^{*} \le  B_{c}$.
+
+\begin{itemize}
+\item $(\Leftarrow )$ Sea $C^{*}$ una cobertura con $a(C^{*}) = a^{*}$. El par ($\emptyset $, $C^{*}$) cumple (ii), y cumple (i) porque $0 + a^{*} \le  B_{c}$.
+\item $(\Rightarrow )$ Sea (A, $C$) factible. Por (ii), $C$ es una cobertura, así que la precondición se cumple y $a^{*} \le  a(C)$. Como $c_{i} \ge  0$ [S1], $a(C) \le  \Sigma  c_{i}$ sobre $A + a(C)$, que por (i) es $\le  B_{c}$.
+\end{itemize}
+
+Por lo tanto, \textbf{si $a^{*} > B_{c}$ la instancia es infactible.}
+
+\textbf{JSON.} $a^{*} = 24 \le  100 = B_{c}$: la instancia es factible. Valores de control verificados: reducción 58 (duración 443) con la cobertura de costo mínimo, y reducción 57 con la cobertura voraz de costo 25. La justificación de la estrategia «primero $a^{*}$, luego la DP con $B_{c} - a^{*}$» está en la sección \ref{s:27.3} [D4].
+
+\label{s:27.notacion}
+
+\textbf{Notación.} El presupuesto conjunto es $B_{c}$ y el costo de auditar $j$ es $a_{j}$, como en las secciones \ref{s:1}, \ref{s:7} y \ref{s:8} [D13]. $a^{*}$ es el costo de la cobertura más barata (sección \ref{s:26}).
+
+\subsubsection{Formalización como problema de maximización}\label{s:27.1}
+
+\textbf{Entrada.} $I_{\mathrm{V2}} = \langle (t_{i}, c_{i}, d_{i})$ para $i =$ 1..n, $R$, ($S_{j}$, $a_{j}$) para $j =$ 1..N, $B_{c}\rangle $, donde:
+
+\begin{itemize}
+\item $c_{i} \ge  0$ y $0 \le  d_{i} \le  t_{i}$ [S1];
+\item cada $a_{j}$ es un entero mayor que 0 [D1];
+\item $B_{c}$ es un entero mayor o igual que 0.
+\end{itemize}
+
+\textbf{Variables.} $x \in  \{0,1\}^{n}$ indica qué etapas se aceleran e $y \in  \{0,1\}^{N}$ qué interacciones se auditan. Se escribe $A = \{i$ : $x_{i} = 1\}$ y $C = \{j$ : $y_{j} = 1\}$.
+
+\textbf{Problema de optimización.}
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\begin{gathered}
+\max_{x,\,y} \; \sum_{i=1}^{n} d_i x_i \\
+\text{sujeto a} \quad \sum_{i=1}^{n} c_i x_i + \sum_{j=1}^{N} a_j y_j \le B_c \;\;\text{(i)}, \\
+\sum_{j\,:\,e \in S_j} y_j \ge 1 \;\; \forall e \in R \;\;\text{(ii)}
+\end{gathered}
+$}
+\]
+
+\begin{itemize}
+\item \textbf{(i)} es el presupuesto conjunto.
+\item \textbf{(ii)} es la cobertura obligatoria [D4].
+\end{itemize}
+
+Maximizar $\Sigma  d_{i}x_{i}$ equivale a minimizar la duración $D(A) = T_{0} - \Sigma  d_{i}x_{i}$, porque $T_{0} = \Sigma t_{i}$ es constante (sección \ref{s:3.4}). y no aparece en el objetivo: auditar no acorta ninguna etapa, solo consume presupuesto.
+
+\textbf{Factibilidad.} La sección \ref{s:8} probó que la instancia es factible si y solo si $\bigcup  S_{j} = R$ y $a^{*} \le  B_{c}$.
+
+\textbf{V2-DEC.} Dados $I_{\mathrm{V2}}$ y un entero $K \ge  0$, ¿existe ($x$, y) que cumpla (i) y (ii) con $\Sigma  d_{i}x_{i} \ge  K$? En términos de duración, $K = T_{0} - \tau $.
+
+\subsection{V3: etapas en un DAG}\label{s:9}
+
+En V3 la duración es la ruta más larga del grafo, y ya no se puede formalizar como una Mochila.
+
+\textbf{Modelo de precedencias (PDF 4.4).} Las aristas son precedencias: todas las etapas se ejecutan, cada una empieza cuando terminan sus predecesoras, y la duración es la de la ruta más larga.
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.137\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.311\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.547\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Elemento} & \textbf{P1} & \textbf{V3} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Entrada & $\langle (t_{i}, c_{i}, d_{i}), B\rangle $ & $I_{\mathrm{V3}} = \langle (t_{i}, c_{i}, d_{i})$ para $i =$ 1..n, $G =$ ($V$, E), $B\rangle $, con $V = \{1..n\}$ las etapas ($|V| = n$), $E \subseteq  V \times  V$ acíclico y $m = |E|$ \\
+Tamaño & $\Theta (n + \log  B)$ con valores acotados & se añaden $\Theta (m \log  n)$ bits (cada arista son dos identificadores); parámetros ($n$, $m$, $B$) \\
+Salida & $A \subseteq  \{1..n\}$ & igual [S2] \\
+Restricción & $\Sigma  c_{i}$ sobre $A \le  B$ & igual \\
+Objetivo & $\min  D(A)$ & $\min  L(A)$, definido abajo \\
+Decisión & ¿$\Sigma  d_{i}$ sobre $A \ge  K$? & ¿existe A con $\Sigma  c_{i}$ sobre $A \le  B$ y $L(A) \le  \tau $? \\
+\end{longtable}
+}
+
+\textbf{Definición de $L(A)$.} El peso de la etapa $i$ dado A es $\theta _{A}(i) = t_{i} - d_{i}\cdot [i \in  A]$, que es $\ge  0$ por [S1]. $\mathcal{P}(G)$ es el conjunto de \textbf{todos} los caminos dirigidos de $G$ con al menos un vértice. Entonces:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+L(A) = \max_{P \in \mathcal{P}(G)} \sum_{i \in P} \theta_A(i)
+$}
+\]
+
+Como $G$ es acíclico, todo camino es simple, así que $\mathcal{P}(G)$ es finito y $L(A)$ está bien definido. Como $\theta _{A} \ge  0$, extender un camino nunca baja su peso: el máximo sobre todos los caminos coincide con el máximo sobre los caminos maximales (de una fuente a un sumidero).
+
+\textbf{P1 es un caso particular.} Si $E = \{(i, i+1)$ : $1 \le  i < n\}$, que es la cadena del JSON con $m = 19$, el único camino maximal pasa por todas las etapas. Entonces $L(A) = \Sigma  \theta _{A}(i) = D(A)$.
+
+\textbf{$L(A)$ no es separable.} En P1, acelerar la etapa $i$ reduce la duración exactamente en $d_{i}$. En V3 la reducción depende de qué otras etapas se aceleren, como muestra el rombo.
+
+\textbf{Formulación equivalente de tamaño polinómico.} $\mathcal{P}(G)$ puede tener exponencialmente muchos caminos. Para evitar una restricción por camino se usan tiempos de inicio $s \in  \mathbb{R}^{n}$, con $s \ge  0$, y una variable $T$:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\begin{gathered}
+\min T \quad \text{sujeto a} \quad s_j \ge s_i + t_i - d_i x_i \;\; \forall (i,j) \in E, \\
+T \ge s_i + t_i - d_i x_i \;\; \forall i \in V, \\
+\sum_{i=1}^{n} c_i x_i \le B, \;\; x \in \{0,1\}^n
+\end{gathered}
+$}
+\]
+
+Para un $x$ fijo, el menor $T$ factible es exactamente $L(x)$. El modelo tiene $m + n + 1$ restricciones.
+
+\subsubsection{Ejemplo obligatorio: el rombo}\label{s:9.1}
+
+$V = \{1, 2, 3, 4\}$ y $E = \{(1,2)$, (1,3), (2,4), $(3{,}4)\}$, así que $m = 4$. Hay dos rutas, $P_{2} = \langle 1, 2, 4\rangle $ y $P_{3} = \langle 1, 3, 4\rangle $: las etapas 2 y 3 corren en paralelo.
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}rrrr@{}}
+\toprule
+\textbf{$i$} & \textbf{$t_{i}$} & \textbf{$c_{i}$} & \textbf{$d_{i}$} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & 2 & 5 & 1 \\
+2 & 10 & 3 & 4 \\
+3 & 9 & 3 & 5 \\
+4 & 2 & 5 & 1 \\
+\end{longtable}
+}
+
+Los 16 subconjuntos, con $P_{2} = \theta (1) + \theta (2) + \theta (4)$, $P_{3} = \theta (1) + \theta (3) + \theta (4)$ y $L = \max (P_{2}, P_{3})$:
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}lrrrrll@{}}
+\toprule
+\textbf{A} & \textbf{$\Sigma c$} & \textbf{$P_{2}$} & \textbf{$P_{3}$} & \textbf{$L(A)$} & \textbf{¿$B = 3$?} & \textbf{¿$B = 6$?} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+$\emptyset $ & 0 & 14 & 13 & 14 & sí & sí \\
+$\{1\}$ & 5 & 13 & 12 & 13 & no & sí \\
+$\{2\}$ & 3 & 10 & 13 & 13 & sí & sí \\
+$\{3\}$ & 3 & 14 & 8 & 14 & sí & sí \\
+$\{4\}$ & 5 & 13 & 12 & 13 & no & sí \\
+$\{1,2\}$ & 8 & 9 & 12 & 12 & no & no \\
+$\{1,3\}$ & 8 & 13 & 7 & 13 & no & no \\
+$\{1,4\}$ & 10 & 12 & 11 & 12 & no & no \\
+$\{2,3\}$ & 6 & 10 & 8 & 10 & no & sí \\
+$\{2,4\}$ & 8 & 9 & 12 & 12 & no & no \\
+$\{3,4\}$ & 8 & 13 & 7 & 13 & no & no \\
+$\{1,2,3\}$ & 11 & 9 & 7 & 9 & no & no \\
+$\{1,2,4\}$ & 13 & 8 & 11 & 11 & no & no \\
+$\{1,3,4\}$ & 13 & 12 & 6 & 12 & no & no \\
+$\{2,3,4\}$ & 11 & 9 & 7 & 9 & no & no \\
+$\{1,2,3,4\}$ & 16 & 8 & 6 & 8 & no & no \\
+\end{longtable}
+}
+
+\textbf{Lo que muestra la tabla.}
+
+\begin{enumerate}
+\item \textbf{La ruta crítica cambia.} Con $A = \emptyset $ la crítica es $P_{2}$ (14). Al acelerar la etapa 2, $P_{2}$ baja a 10 y la crítica pasa a $P_{3}$ (13). La reducción real es 1, no $d_{2} = 4$.
+\item \textbf{No es separable.} Las reducciones de $L$ son 1 con $\{2\}$, 0 con $\{3\}$ y 4 con $\{2,3\}$; como $4 \neq  1 + 0$, no son aditivas. En P1, $\{2,3\}$ reduciría exactamente $d_{2} + d_{3} = 9$.
+\item \textbf{La Mochila elige mal.} Con $B = 3$, maximizar $\Sigma d_{i}$ elige $\{3\}$ ($d_{3} = 5 > d_{2} = 4$), pero $L(\{3\}) = 14$ no mejora nada. El óptimo real es $\{2\}$, con $L = 13$. Con $B = 6$ el óptimo es $\{2,3\}$, con $L = 10$.
+\item \textbf{Las etapas compartidas sí son aditivas.} Las etapas 1 y 4 están en todas las rutas: acelerarlas reduce $L$ exactamente en $d_{i} = 1$, como en P1.
+\end{enumerate}
+
+\subsubsection{Formalización de la ruta crítica}\label{s:28.1}
+
+\textbf{Entrada.} $I_{\mathrm{V3}} = \langle (t_{i}, c_{i}, d_{i})$ para $i =$ 1..n, $G =$ ($V$, E), $B\rangle $, donde:
+
+\begin{itemize}
+\item $V = \{1, \dots , n\}$ son las etapas, con $n \ge  1$;
+\item $E \subseteq  V \times  V$, con $m = |E|$, y (u, $v$) $\in  E$ significa que $v$ empieza cuando termina u;
+\item $G$ es acíclico (DAG) [D5];
+\item $c_{i} \ge  0$ y $0 \le  d_{i} \le  t_{i}$ [S1];
+\item $B$ es un entero mayor o igual que 0.
+\end{itemize}
+
+El grafo se recibe como lista de aristas y el algoritmo arma listas de adyacencia.
+
+\textbf{Grados.} $\mathrm{deg}^{+}(u) = |\{v$ : (u, $v$) $\in  E\}|$ y $\mathrm{deg}^{-}(v) = |\{u$ : (u, $v$) $\in  E\}|$. Cada arista sale de un vértice y entra en otro, así que:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\sum_{u \in V} \deg^+(u) = \sum_{v \in V} \deg^-(v) = m
+$}
+\]
+
+\textbf{Duración.} Para $A \subseteq  V$:
+
+\begin{itemize}
+\item $\theta _{A}(i) = t_{i} - d_{i}\cdot [i \in  A]$, que es $\ge  0$ por [S1];
+\item para un camino dirigido $P = \langle v_{1}, \dots , v_{k}\rangle $ con $k \ge  1$, $\theta _{A}(P) = \Sigma  \theta _{A}(v_{j})$;
+\item $L(A) =$ máx de $\theta _{A}(P)$ sobre los caminos $P \in  \mathcal{P}(G)$.
+\end{itemize}
+
+Con las precedencias del PDF 4.4, $L(A)$ es el instante en que termina la última etapa si cada una empieza apenas terminan sus predecesoras.
+
+\textbf{Ruta y etapa críticas.} Un camino $P$ es \textbf{crítico para A} si $\theta _{A}(P) = L(A)$. Una etapa es crítica para A si está en al menos un camino crítico. Las dos definiciones dependen de A: acelerar puede cambiar qué rutas son críticas (sección \ref{s:9.1}, punto 1).
+
+\textbf{Problema.} Minimizar $L(A)$ sujeto a $\Sigma  c_{i}$ sobre $A \le  B$.
+
+\textbf{V3-DEC.} ¿Existe A con $\Sigma  c_{i}$ sobre $A \le  B$ y $L(A) \le  \tau $? Es NP-completo (sección \ref{s:14}).
+
+La sección \ref{s:28} resuelve el subproblema que todo algoritmo para V3 necesita: dado A, calcular $L(A)$ y saber qué etapas son críticas.

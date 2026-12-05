@@ -1,0 +1,1431 @@
+\section{Algoritmos aproximados y heurísticas, con sus cotas}\label{s:sec:aprox}
+
+\subsection{P2: algoritmo voraz}\label{s:19}
+
+En cada paso, el voraz elige el candidato que cubre más categorías todavía sin cubrir, con empate al menor índice [D11]. Si la instancia es factible, siempre devuelve una cobertura válida. Su tiempo es $\Theta (r + k\cdot (N + \sigma ))$, donde $k$ es el número de candidatos que elige y $\sigma  = \Sigma |S_{j}|$ es el tamaño de la entrada. En el peor caso eso es $\Theta (N\cdot r^{2})$. Con conteos incrementales baja a $\Theta (r + \sigma  + k\cdot N)$, que es $O(N\cdot r)$. Aquí $N$ es el $n$ del PDF (sección \ref{s:5}).
+
+\subsubsection{Pseudocódigo}\label{s:19.1}
+
+Cada $S_{j}$ se guarda como una lista sin repetidos. Las líneas 1–5 verifican la factibilidad en $O(N\cdot r)$ antes de empezar, como exige el PDF 4.3.
+
+{\footnotesize
+\begin{alltt}
+VORAZ-COBERTURA(S, N, r)
+ 1  para e \ms{\leftarrow} 1 hasta r:  cubierto[e] \ms{\leftarrow} falso
+ 2  para j \ms{\leftarrow} 1 hasta N
+ 3      para cada e en S_j:  cubierto[e] \ms{\leftarrow} verdadero
+ 4  para e \ms{\leftarrow} 1 hasta r
+ 5      si no cubierto[e]:  devolver «infactible»
+ 6  para e \ms{\leftarrow} 1 hasta r:  cubierto[e] \ms{\leftarrow} falso
+ 7  faltan \ms{\leftarrow} r;  C \ms{\leftarrow} \ms{\emptyset}
+ 8  mientras faltan > 0
+ 9      mejor \ms{\leftarrow} 0
+10      para j \ms{\leftarrow} 1 hasta N
+11          g \ms{\leftarrow} 0
+12          para cada e en S_j
+13              si no cubierto[e]:  g \ms{\leftarrow} g + 1
+14          si g > mejor:  mejor \ms{\leftarrow} g;  elegido \ms{\leftarrow} j
+15      agregar elegido a C
+16      para cada e en S_elegido
+17          si no cubierto[e]:  cubierto[e] \ms{\leftarrow} verdadero;  faltan \ms{\leftarrow} faltan \ms{-} 1
+18  devolver C
+\end{alltt}
+}
+
+Como la línea 14 usa «$>$» y recorre $j$ en orden creciente, en un empate se queda con el menor índice [D11].
+
+\subsubsection{Siempre termina con una cobertura válida}\label{s:19.2}
+
+Sea $U$ el conjunto de categorías e con cubierto[e] falso. Al inicio de cada vuelta de la línea 8 se cumplen dos invariantes:
+
+\begin{itemize}
+\item \textbf{(I1)} $U = R \setminus  \bigcup  S_{j}$, con la unión sobre los $j$ de $C$: $U$ son las categorías que $C$ todavía no cubre.
+\item \textbf{(I2)} faltan $= |U|$.
+\end{itemize}
+
+La prueba tiene cinco pasos:
+
+\begin{enumerate}
+\item \textbf{Al inicio.} $C = \emptyset $, $U = R$ y faltan $= r$, así que se cumplen.
+\item \textbf{Se conservan.} La línea 17 marca cada categoría nueva de $S_{\mathrm{elegido}}$ y resta 1 por cada una, y solo por ellas.
+\item \textbf{Cada vuelta avanza.} Si faltan $> 0$, existe $e \in  U$. Como la instancia es factible, algún $S_{j}$ contiene e, así que ese $j$ tiene $g \ge  1$ y al final de la línea 14 mejor $\ge  1$. Entonces elegido está definido y cubre al menos una categoría nueva: faltan baja al menos 1.
+\item \textbf{Termina.} faltan es un entero $\ge  0$ que empieza en $r$ y baja en cada vuelta, así que hay a lo sumo $r$ vueltas.
+\item \textbf{Devuelve una cobertura.} Al salir, faltan $= 0$. Por (I2), $U = \emptyset $, y por (I1), $C$ cubre $R$.
+\end{enumerate}
+
+\textbf{No repite candidatos.} Un candidato que ya está en $C$ tiene $g = 0$, porque todas sus categorías están cubiertas, y 0 nunca supera a mejor. Por eso $k = |C| \le  N$, y con el paso 4, \textbf{$k \le  \text{mín}(N, r)$}.
+
+\subsubsection{Deducción de $T(N, r)$}\label{s:19.3}
+
+Se usa el modelo de costo [S6]. Además de $N$ y $r$, el costo depende de cinco cantidades:
+
+\begin{itemize}
+\item \textbf{$\sigma  = \Sigma |S_{j}| \le  N\cdot r$}, porque cada $S_{j} \subseteq  R$.
+\item \textbf{$k$}, el número de vueltas, igual a $|C|$.
+\item \textbf{$G = \Sigma _{t} \Sigma _{j} |S_{j} \cap  U_{t}|$}, donde $U_{t}$ es $U$ al inicio de la vuelta $t$: las veces que se cumple la línea 13.
+\item \textbf{$W$}, las veces que mejora el máximo en la línea 14.
+\item \textbf{$E = \Sigma  |S_{j}|$} sobre los $j$ de $C$, el tamaño total de los conjuntos elegidos.
+\end{itemize}
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.094\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.411\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.352\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.138\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Línea} & \textbf{Costo por ejecución} & \textbf{Ejecuciones} & \textbf{Total} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & control de $r$ vueltas $+ 2$ por asignación & 1 & $5r + 2$ \\
+2 & control de $N$ vueltas & 1 & $3N + 2$ \\
+3 & control de $|S_{j}|$ vueltas $+ 2$ por asignación & una por cada $j$ & $5\sigma  + 2N$ \\
+4, 5 & control de $r$ vueltas $+ 2$ por prueba & 1 & $5r + 2$ \\
+6 & igual que la 1 & 1 & $5r + 2$ \\
+7 & $1 + 1$ & 1 & 2 \\
+8 & 1 & $k + 1$ & $k + 1$ \\
+9 & 1 & $k$ & $k$ \\
+10 & control de $N$ vueltas & $k$ & $k(3N + 2)$ \\
+11 & 1 & kN & kN \\
+12 & control de $|S_{j}|$ vueltas & $k$ por cada $j$ & $k(3\sigma  + 2N)$ \\
+13 & 2 la prueba, 2 el incremento & $k\sigma $ pruebas, $G$ incrementos & $2k\sigma  + 2G$ \\
+14 & 1 la comparación, 2 la actualización & kN comparaciones, $W$ actualizaciones & kN $+ 2W$ \\
+15 & 1 & $k$ & $k$ \\
+16 & control $+ 1$ acceso & $k$ & $3E + 3k$ \\
+17 & 2 la prueba, 4 la actualización & E pruebas, $r$ actualizaciones & $2E + 4r$ \\
+18 & 1 & 1 & 1 \\
+\end{longtable}
+}
+
+La línea 17 actualiza exactamente $r$ veces en total, porque cada categoría se cubre una sola vez. Al sumar la columna:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+T = 19r + 5N + 5\sigma + 12 + 8k + 7kN + 5k\sigma + 2G + 2W + 5E
+$}
+\]
+
+Para acotar $G$, $W$ y E se usa la sumatoria por vueltas:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\begin{gathered}
+G = \sum_{t=1}^{k} \sum_{j=1}^{N} |S_j \cap U_t| \le \sum_{t=1}^{k} \sigma = k\sigma, \\
+W \le \sum_{t=1}^{k} N = kN, \\
+E \le \sigma
+\end{gathered}
+$}
+\]
+
+$E \le  \sigma $ porque $C$ no repite candidatos.
+
+\begin{itemize}
+\item \textbf{Cota inferior.} Con $G = W = E = 0$, $T \ge  19r + 7kN + 5k\sigma  \ge $ 5(r $+ k(N + \sigma )$).
+\item \textbf{Cota superior.} $T \le  19r + 5N + 10\sigma  + 12 + 8k + 9kN + 7k\sigma $. Como $k$, $N$, $r \ge  1$, se tiene $5N \le  5kN$, $10\sigma  \le  10k\sigma $, $12 \le  12r$ y $8k \le  8kN$, así que $T \le $ 31(r $+ k(N + \sigma )$).
+\end{itemize}
+
+Por lo tanto \textbf{$T = \Theta (r + k\cdot (N + \sigma ))$}. Lo que distingue un caso de otro es el valor de $k$.
+
+\textbf{Peor caso.} Con $k \le  \text{mín}(N, r)$ y $\sigma  \le  N\cdot r$:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+T \le 31\big(r + \min(N,r)\,(N + Nr)\big) = O\big(N\, r \min(N,r)\big) \subseteq O(N\, r^2)
+$}
+\]
+
+Es la función de eficiencia del PDF 4.3, $O(n\cdot r\cdot \text{mín}(n, r))$. La cota se alcanza. Sean $r = 2m$ y $N = 2r$, con $m$ conjuntos unitarios $\{1\}$, \ldots{}, $\{m\}$ y $3m$ copias de $\{m+1, \dots , 2m\}$. El voraz elige primero una copia, que cubre $m$ categorías, y después los $m$ unitarios uno por uno. Entonces $k = m + 1$ y $\sigma  = m + 3m^{2}$, así que:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+T \ge 5k\sigma = 5(m+1)(3m^2 + m) \ge 15m^3 = \tfrac{15}{8} r^3 = \tfrac{15}{16} N r^2
+$}
+\]
+
+En esta familia, \textbf{$T = \Theta (N\cdot r^{2})$}. Las operaciones contadas dan $T/(N\cdot r^{2}) = 1{,}60$, 1,24, 1,08 y 1,01 con $r = 16$, 32, 64 y 128.
+
+\textbf{Mejor caso.} Si un candidato cubre $R$, $k = 1$ y $T = \Theta (r + N + \sigma )$: lineal en el tamaño de la entrada.
+
+En el JSON, el voraz elige 4 candidatos (2, 28, 11 y 5), igual que el óptimo $k^{*} = 4$, con $T = 4264$ operaciones.
+
+\textbf{Caso promedio.} El número de vueltas $k$ en instancias aleatorias solo se midió; está en la sección \ref{s:19.3prom}.
+
+\subsubsection{Mejora: conteos incrementales}\label{s:19.5}
+
+El voraz básico recalcula $|S_{j} \cap  U|$ desde cero en cada vuelta. La mejora guarda $g[j] = |S_{j} \cap  U|$ y lo actualiza solo cuando se cubre una categoría. Para eso usa listas inversas: $L[e]$ son los candidatos que cubren e.
+
+{\footnotesize
+\begin{alltt}
+VORAZ-CONTEOS(S, N, r)
+ 1  para e \ms{\leftarrow} 1 hasta r:  L[e] \ms{\leftarrow} lista vacía;  cubierto[e] \ms{\leftarrow} falso
+ 2  para j \ms{\leftarrow} 1 hasta N
+ 3      g[j] \ms{\leftarrow} |S_j|
+ 4      para cada e en S_j:  agregar j al final de L[e]
+ 5  si alguna L[e] está vacía:  devolver «infactible»
+ 6  faltan \ms{\leftarrow} r;  C \ms{\leftarrow} \ms{\emptyset}
+ 7  mientras faltan > 0
+ 8      elegido \ms{\leftarrow} 1
+ 9      para j \ms{\leftarrow} 2 hasta N:  si g[j] > g[elegido]:  elegido \ms{\leftarrow} j
+10      agregar elegido a C
+11      para cada e en S_elegido
+12          si no cubierto[e]
+13              cubierto[e] \ms{\leftarrow} verdadero;  faltan \ms{\leftarrow} faltan \ms{-} 1
+14              para cada i en L[e]:  g[i] \ms{\leftarrow} g[i] \ms{-} 1
+15  devolver C
+\end{alltt}
+}
+
+\textbf{Da el mismo resultado.} Invariante: al inicio de cada vuelta, $g[j] = |S_{j} \cap  U|$ para todo $j$. Al inicio $U = R$ y $g[j] = |S_{j}|$. Cuando e sale de $U$ en la línea 13, pierden 1 exactamente los candidatos que contienen a e, que son los de $L[e]$. La línea 9 elige el máximo con el menor índice en un empate, igual que la versión básica, así que devuelven el mismo $C$. Se comprobó en 2000 instancias aleatorias.
+
+\textbf{Costo.}
+
+\begin{itemize}
+\item \textbf{Líneas 1–5:} $\Theta (r + N + \sigma )$, porque cada par ($j$, e) con $e \in  S_{j}$ se agrega una vez.
+\item \textbf{Línea 9:} $N - 1$ comparaciones por vuelta, $\Theta (kN)$ en total.
+\item \textbf{Líneas 11–12:} $E \le  \sigma $ en total.
+\item \textbf{Línea 13:} $r$ veces en total.
+\item \textbf{Línea 14:} $\Sigma _{e} |L[e]| = \sigma $ en total, porque cada categoría se cubre una sola vez.
+\end{itemize}
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+T' = \Theta(r + \sigma + kN)
+$}
+\]
+
+\begin{itemize}
+\item \textbf{Peor caso:} $\sigma  \le  N\cdot r$ y $k\cdot N \le  N\cdot \text{mín}(N, r) \le  N\cdot r$, así que \textbf{T' $= O(N\cdot r)$}. El factor $k$ ya no multiplica a $\sigma $, y se ahorra un factor de hasta $r$.
+\item \textbf{Mejor caso:} $\Theta (r + N + \sigma )$, igual que antes.
+\item \textbf{Promedio:} con el $k$ medido de \ref{s:19.3prom}, el término kN es pequeño frente a $\sigma  \approx  p\cdot N\cdot r$. El tiempo queda dominado por leer la entrada.
+\end{itemize}
+
+\textbf{Otras dos mejoras.}
+
+\begin{itemize}
+\item \textbf{Máscaras de bits.} Con $r \le  64$ [S8] y popcount de costo 1 [S9], $g =$ popcount(P[j] AND NOT cubierto) cuesta $O(1)$, y $T = \Theta (\sigma  +$ kN). Si $r > 64$, el término kN se multiplica por $\lceil r/64\rceil $.
+\item \textbf{Cubetas por ganancia.} Llevan $T$ a $\Theta (r + N + \sigma )$, pero mantener el desempate al menor índice necesita una estructura adicional.
+\end{itemize}
+
+\subsection{P2: ejemplos donde el voraz no es óptimo}\label{s:6}
+
+En las dos instancias siguientes el voraz usa 3 conjuntos y el óptimo usa 2: la primera tiene $r = 6$ y $N = 3$, la segunda $r = 5$ y $N = 6$.
+
+\subsubsection{Primer ejemplo: $N = 3$ y $r = 6$}\label{s:6.1}
+
+\textbf{Instancia.} $R = \{1, 2, 3, 4, 5, 6\}$ ($r = 6$), con $N = 3$: $S_{1} = \{1, 2, 3, 4\}$, $S_{2} = \{1, 3, 5\}$ y $S_{3} = \{2, 4, 6\}$. Se cumple $\Delta  = 4$ y $S_{1} \cup  S_{2} \cup  S_{3} = R$.
+
+\textbf{Regla voraz (enunciada para el ejemplo, sin análisis).} $U$ guarda las categorías sin cubrir y empieza como $U = R$. En cada paso se elige el $j$ que maximiza $|S_{j} \cap  U|$, con empate al menor $j$ [D11]. Luego se añade $j$ a $C$ y se actualiza $U \leftarrow  U \setminus  S_{j}$, hasta que $U = \emptyset $.
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.099\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.177\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.099\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.099\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.099\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.289\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.134\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Paso} & \textbf{$U$ antes} & \textbf{$|S_{1}\cap U|$} & \textbf{$|S_{2}\cap U|$} & \textbf{$|S_{3}\cap U|$} & \textbf{Elige} & \textbf{$U$ después} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & $\{1,2,3,4,5,6\}$ & \textbf{4} & 3 & 3 & $S_{1}$ & $\{5,6\}$ \\
+2 & $\{5,6\}$ & 0 & \textbf{1} & 1 & $S_{2}$ (empate: menor índice) & $\{6\}$ \\
+3 & $\{6\}$ & 0 & 0 & \textbf{1} & $S_{3}$ & $\emptyset $ \\
+\end{longtable}
+}
+
+El voraz devuelve $C = \{1, 2, 3\}$, con $|C| = 3$. El empate del paso 2 no cambia el resultado: si se eligiera $S_{3}$, el paso 3 tendría que elegir $S_{2}$ para cubrir la categoría 5.
+
+\textbf{Óptimo por enumeración de los $2^{3} = 8$ subconjuntos.}
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}lllr@{}}
+\toprule
+\textbf{$C$} & \textbf{Unión} & \textbf{¿Cubre $R$?} & \textbf{$|C|$} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+$\emptyset $ & $\emptyset $ & no & 0 \\
+$\{1\}$ & $\{1,2,3,4\}$ & no (faltan 5 y 6) & 1 \\
+$\{2\}$ & $\{1,3,5\}$ & no & 1 \\
+$\{3\}$ & $\{2,4,6\}$ & no & 1 \\
+$\{1,2\}$ & $\{1,2,3,4,5\}$ & no (falta 6) & 2 \\
+$\{1,3\}$ & $\{1,2,3,4,6\}$ & no (falta 5) & 2 \\
+\textbf{$\{2,3\}$} & $\{1,2,3,4,5,6\}$ & \textbf{sí} & \textbf{2} \\
+$\{1,2,3\}$ & $R$ & sí & 3 \\
+\end{longtable}
+}
+
+El óptimo es $C^{*} = \{2, 3\}$, con $|C^{*}| = 2$, y es único.
+
+\textbf{Por qué no existe una cobertura de 1 conjunto.}
+
+\begin{enumerate}
+\item \textbf{Por cardinalidad:} cada $|S_{j}| \le  4 < 6 = |R|$, así que ningún conjunto solo puede ser igual a $R$.
+\item \textbf{Por la cota inferior de la ficha P2:} $|C| \ge  \lceil r/\Delta \rceil  = \lceil 6/4\rceil  = 2$. Como $\{2, 3\}$ tiene tamaño 2, la cota se alcanza.
+\end{enumerate}
+
+\textbf{Lectura.} El voraz se equivoca en el paso 1: $S_{1}$ es el más grande, pero se solapa con $S_{2}$ y con $S_{3}$, y luego hacen falta los dos. La razón obtenida es 3/2 $= 1{,}5$, que cumple $1{,}5 \le  H(\Delta ) = H(4) \approx  2{,}083 \le  H_{r} = H(6) = 2{,}45$. Esto aplica la cota de Johnson (1974); no la demuestra.
+
+\subsubsection{Segundo ejemplo: $N = 6$ y $r = 5$}\label{s:6.2}
+
+\textbf{(Supuesto: instancia construida para el ejemplo).} $R = \{1, 2, 3, 4, 5\}$, con $\Delta  = 3$. La instancia es factible, porque $S_{1} \cup  S_{2} \cup  S_{3} = R$.
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}rlr@{}}
+\toprule
+\textbf{$j$} & \textbf{$S_{j}$} & \textbf{$|S_{j}|$} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & $\{1, 2, 4\}$ & 3 \\
+2 & $\{1, 2, 3\}$ & 3 \\
+3 & $\{4, 5\}$ & 2 \\
+4 & $\{1, 3\}$ & 2 \\
+5 & $\{2, 5\}$ & 2 \\
+6 & $\{3, 4\}$ & 2 \\
+\end{longtable}
+}
+
+\textbf{Traza del voraz} (más categorías nuevas; empate al menor índice [D11]):
+
+{\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.080\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.127\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.084\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.084\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.084\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.084\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.084\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.084\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.177\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.109\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Paso} & \textbf{$U$ antes} & \textbf{$|S_{1}\cap U|$} & \textbf{$|S_{2}\cap U|$} & \textbf{$|S_{3}\cap U|$} & \textbf{$|S_{4}\cap U|$} & \textbf{$|S_{5}\cap U|$} & \textbf{$|S_{6}\cap U|$} & \textbf{Elige} & \textbf{$U$ después} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & $\{1,2,3,4,5\}$ & \textbf{3} & 3 & 2 & 2 & 2 & 2 & $S_{1}$ (empate con $S_{2}$) & $\{3, 5\}$ \\
+2 & $\{3, 5\}$ & 0 & \textbf{1} & 1 & 1 & 1 & 1 & $S_{2}$ (empate) & $\{5\}$ \\
+3 & $\{5\}$ & 0 & 0 & \textbf{1} & 0 & 1 & 0 & $S_{3}$ (empate con $S_{5}$) & $\emptyset $ \\
+\end{longtable}
+}
+
+El voraz devuelve $C = \{1, 2, 3\}$, con $|C| = 3$.
+
+\textbf{El óptimo es 2.}
+
+\begin{enumerate}
+\item \textbf{No hay cobertura de 1 conjunto:} todo $|S_{j}| \le  3 < 5$; equivalentemente, $|C| \ge  \lceil 5/3\rceil  = 2$.
+\item \textbf{Pares candidatos:} un par cubre $R$ solo si $|S_{a}| + |S_{b}| \ge  5$. Los pares de dos conjuntos de tamaño 2 suman a lo sumo 4 y quedan descartados. Solo quedan los 9 pares que contienen a $S_{1}$ o a $S_{2}$.
+\end{enumerate}
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}lll@{}}
+\toprule
+\textbf{Par} & \textbf{Unión} & \textbf{¿Cubre?} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+$S_{1}$, $S_{2}$ & $\{1,2,3,4\}$ & no (falta 5) \\
+$S_{1}$, $S_{3}$ & $\{1,2,4,5\}$ & no (falta 3) \\
+$S_{1}$, $S_{4}$ & $\{1,2,3,4\}$ & no (falta 5) \\
+$S_{1}$, $S_{5}$ & $\{1,2,4,5\}$ & no (falta 3) \\
+$S_{1}$, $S_{6}$ & $\{1,2,3,4\}$ & no (falta 5) \\
+\textbf{$S_{2}$, $S_{3}$} & \textbf{$\{1,2,3,4,5\}$} & \textbf{sí} \\
+$S_{2}$, $S_{4}$ & $\{1,2,3\}$ & no \\
+$S_{2}$, $S_{5}$ & $\{1,2,3,5\}$ & no (falta 4) \\
+$S_{2}$, $S_{6}$ & $\{1,2,3,4\}$ & no (falta 5) \\
+\end{longtable}
+}
+
+El óptimo es $C^{*} = \{2, 3\}$, con $|C^{*}| = 2$, y es único.
+
+\textbf{Lectura.} El voraz falla en el paso 1: $S_{1} = \{1, 2, 4\}$ separa las categorías 3 y 5, que ningún candidato contiene a la vez. La razón 3/2 $= 1{,}5$ cumple la cota de Johnson (1974): $1{,}5 \le  H(3) =$ 11/6 $\approx  1{,}833 \le  H(5) =$ 137/60 $\approx  2{,}283$.
+
+\textbf{Con $r = 5$ y óptimo 2, todo contraejemplo depende de un empate.} Sean A y $B$ una cobertura óptima, con $|A| \ge  |B|$. Como $|A| + |B| \ge  5$, se tiene $|A| \ge  3$. Sea $s$ el tamaño del primer conjunto que elige el voraz; como es el más grande, $s \ge  |A| \ge  3$.
+
+\begin{itemize}
+\item Si $s \ge  4$, queda a lo sumo una categoría y el voraz termina con 2 conjuntos.
+\item Si el voraz elige A, lo que queda está contenido en $B$ y también termina con 2.
+\item Por lo tanto, para usar 3 debe elegir otro conjunto de tamaño $3 = |A|$: hay un empate con A en el paso 1. En este ejemplo, con el empate a favor de $S_{2}$, el voraz encontraría el óptimo. Por eso el desempate queda fijado en [D11].
+\end{itemize}
+
+\subsubsection{El primer ejemplo, paso a paso}\label{s:19.4}
+
+Es la instancia de la sección \ref{s:6.1}: $r = 6$, $S_{1} = \{1, 2, 3, 4\}$, $S_{2} = \{1, 3, 5\}$ y $S_{3} = \{2, 4, 6\}$.
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}rlrl@{}}
+\toprule
+\textbf{Paso} & \textbf{$U$ antes} & \textbf{Nuevas de $S_{1}$, $S_{2}$, $S_{3}$} & \textbf{Elige} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & $\{1, \dots , 6\}$ & 4, 3, 3 & $S_{1}$ \\
+2 & $\{5, 6\}$ & 0, 1, 1 & $S_{2}$ \\
+3 & $\{6\}$ & 0, 0, 1 & $S_{3}$ \\
+\end{longtable}
+}
+
+El voraz usa 3 candidatos, y $\{S_{2}, S_{3}\}$ cubre $R$ con 2. El error no depende del desempate: después de $S_{1}$ hacen falta $S_{2}$ y $S_{3}$ de todos modos. La razón 3/2 cumple la cota $H(\Delta ) = H(4) \approx  2{,}083$ del Teorema 4.3.1 del PDF (Johnson, 1974; Chvátal, 1979). En una comprobación aparte de la verificación de la sección \ref{s:21}, con 2000 instancias aleatorias con $r$, $N \le  8$, la peor razón medida fue 1,5 y ninguna superó $H(\Delta )$.
+
+\subsection{P2: cota $H(\Delta )$}\label{s:20}
+
+\textbf{Cota del voraz.} En el caso sin pesos, la garantía $H(\Delta )$ se atribuye a Johnson (1974, $J$. Comput. Syst. Sci. 9(3):256–278), como hace el PDF. Chvátal (1979) la extiende al caso con costos (ver V1).
+
+La idea es repartir el costo de cada candidato elegido entre las categorías que cubre por primera vez. Así, el número de candidatos del voraz es la suma de los precios de todas las categorías. Un conjunto cualquiera no puede acumular más de $H(\Delta )$ en precios. Como OPT conjuntos cubren todo, la suma total es a lo sumo $H(\Delta )\cdot \mathrm{OPT}$. $\Delta $ es la $d$ del PDF [D10].
+
+\subsubsection{Símbolos}\label{s:20.1}
+
+\begin{enumerate}
+\item \textbf{La instancia.} $R = \{1, \dots , r\}$ son las categorías, $S_{1}$, \ldots{}, $S_{N} \subseteq  R$ los candidatos, y la instancia es factible: $S_{1} \cup  \dots  \cup  S_{N} = R$.
+\item \textbf{$\Delta  = \text{máx} |S_{j}|$}, el tamaño del candidato más grande. Como $S_{j} \subseteq  R$, $\Delta  \le  r$.
+\item \textbf{OPT} es el tamaño de una cobertura mínima, y $C^{*}$ es una cobertura con $|C^{*}| =$ OPT.
+\item \textbf{$H(m) = 1 +$ 1/2 $+ \dots  + 1/m$} para $m \ge  1$. Es creciente en $m$.
+\item \textbf{El voraz} hace $k$ pasos y elige $j_{1}$, \ldots{}, $j_{k}$, que forman $C$. $U_{t}$ es el conjunto de categorías sin cubrir al inicio del paso $t$, con $U_{1} = R$.
+\item \textbf{$\mathrm{Nuevas}_{t} = S_{j_{t}} \cap  U_{t}$} son las categorías que el paso $t$ cubre por primera vez, y $n_{t} = |\mathrm{Nuevas}_{t}|$. Por la sección \ref{s:19.2}, $n_{t} \ge  1$.
+\item \textbf{$t(e)$} es el paso en que se cubre la categoría e por primera vez. Está bien definido, porque el voraz termina con todo cubierto (sección \ref{s:19.2}).
+\item \textbf{precio(e) $= 1/n_{t(e)}$}: el paso $t$ cuesta 1 y lo pagan en partes iguales sus $n_{t}$ categorías nuevas.
+\end{enumerate}
+
+\subsubsection{Prueba}\label{s:20.2}
+
+\textbf{Lema 1.} $k = \Sigma $ precio(e), con la suma sobre todas las $e \in  R$.
+
+\begin{enumerate}
+\item Los conjuntos $\mathrm{Nuevas}_{1}$, \ldots{}, $\mathrm{Nuevas}_{k}$ son disjuntos, porque una categoría cubierta en el paso $t$ ya no está en $U_{t+1}$, \ldots{}, $U_{k}$.
+\item Su unión es $R$, porque al terminar no queda ninguna categoría sin cubrir.
+\item Entonces cada $e \in  R$ está en exactamente un $\mathrm{Nuevas}_{t}$, el de $t = t(e)$, y la suma se puede agrupar por pasos:
+\end{enumerate}
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\sum_{e \in R} \text{precio}(e) = \sum_{t=1}^{k} \sum_{e \in \text{Nuevas}_t} \frac{1}{n_t} = \sum_{t=1}^{k} n_t \cdot \frac{1}{n_t} = \sum_{t=1}^{k} 1 = k
+$}
+\]
+
+El Lema 1 no usa la regla voraz: vale para cualquier algoritmo que en cada paso cubra al menos una categoría nueva.
+
+\textbf{Lema 2.} Para todo candidato $j$, $\Sigma $ precio(e) sobre $e \in  S_{j}$ es $\le  H(|S_{j}|) \le  H(\Delta )$.
+
+\begin{enumerate}
+\setcounter{enumi}{3}
+\item Sea $s = |S_{j}|$. Se ordenan las categorías de $S_{j}$ según el paso en que el voraz las cubre: $e_{1}$, $e_{2}$, \ldots{}, $e_{s}$, con $t(e_{1}) \le  t(e_{2}) \le  \dots  \le  t(e_{s})$. Los empates se ordenan de cualquier forma.
+\item Fijemos $i$ y sea $t = t(e_{i})$. Como el orden es por paso, $e_{i}$, $e_{i+1}$, \ldots{}, $e_{s}$ se cubren en el paso $t$ o después, así que al inicio del paso $t$ las $s - i + 1$ están sin cubrir. Por lo tanto, $|S_{j} \cap  U_{t}| \ge  s - i + 1$.
+\item \textbf{Aquí se usa la regla voraz.} En el paso $t$, el voraz eligió $j_{t}$ con el máximo $|S \cap  U_{t}|$ entre todos los candidatos. En particular, ese máximo no es menor que el de $S_{j}$, sin importar si $S_{j}$ fue elegido:
+\end{enumerate}
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+n_t = |S_{j_t} \cap U_t| \;\ge\; |S_j \cap U_t| \;\ge\; s - i + 1
+$}
+\]
+
+\begin{enumerate}
+\setcounter{enumi}{6}
+\item Entonces $\mathrm{precio}(e_{i}) = 1/n_{t} \le $ 1/(s $- i + 1$). Al sumar sobre $i$, con el cambio de índice $q = s - i + 1$:
+\end{enumerate}
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\sum_{e \in S_j} \text{precio}(e) = \sum_{i=1}^{s} \text{precio}(e_i) \le \sum_{i=1}^{s} \frac{1}{s-i+1} = \sum_{q=1}^{s} \frac{1}{q} = H(s)
+$}
+\]
+
+\begin{enumerate}
+\setcounter{enumi}{7}
+\item Como $H$ es creciente y $s \le  \Delta $, $H(s) \le  H(\Delta )$.
+\end{enumerate}
+
+\textbf{Teorema.} $|C| = k \le  H(\Delta )\cdot \mathrm{OPT}$.
+
+\begin{enumerate}
+\setcounter{enumi}{8}
+\item $C^{*}$ cubre $R$, así que cada $e \in  R$ está en al menos un $S_{j}$ con $j \in  C^{*}$. Los precios son positivos, así que contar cada categoría una o más veces no disminuye la suma. Con los Lemas 1 y 2:
+\end{enumerate}
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+k \overset{\text{L1}}{=} \sum_{e \in R} \text{precio}(e) \;\le\; \sum_{j \in C^*} \sum_{e \in S_j} \text{precio}(e) \overset{\text{L2}}{\le} \sum_{j \in C^*} H(\Delta) = H(\Delta) \cdot \text{OPT}
+$}
+\]
+
+\textbf{Corolario.} $H(\Delta ) \le  H(r) \le  1 + \ln  r$.
+
+\begin{enumerate}
+\setcounter{enumi}{9}
+\item La primera desigualdad sale de $\Delta  \le  r$ y de que $H$ es creciente.
+\item Para la segunda: como $1/x$ es decreciente, para $i \ge  2$ se tiene $1/i \le  \int $ de $i-1$ a $i$ de dx/x. Al sumar de $i = 2$ a $r$:
+\end{enumerate}
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+H(r) = 1 + \sum_{i=2}^{r} \frac{1}{i} \le 1 + \int_{1}^{r} \frac{dx}{x} = 1 + \ln r
+$}
+\]
+
+En el JSON, $\Delta  = 4$ y $r = 12$, así que el voraz usa a lo sumo $H(4)\cdot \mathrm{OPT} = (25/12)\cdot \mathrm{OPT} \approx  2{,}08\cdot \mathrm{OPT}$, mejor que $H(12) \approx  3{,}10$. Con OPT $= 4$ eso permite hasta 8 candidatos, y el voraz usó 4.
+
+\subsubsection{Dónde se usa cada hipótesis}\label{s:20.3}
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.374\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.160\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.461\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Hipótesis} & \textbf{Dónde} & \textbf{Qué fallaría sin ella} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+El voraz elige el candidato con más categorías nuevas & Solo en el paso 6 & Con otra regla, $n_{t}$ puede ser menor que $s - i + 1$, y el precio de $e_{i}$ ya no queda acotado por 1/(s $- i + 1$) \\
+La instancia es factible & Pasos 2 y 9 & No habría cobertura, ni OPT ni precios definidos \\
+Cada paso cubre al menos una categoría nueva & Definición 8 & precio(e) dividiría por $n_{t} = 0$ \\
+\end{longtable}
+}
+
+El desempate [D11] no se usa en ninguna parte: la cota vale para cualquier desempate.
+
+\textbf{Versión más fuerte con la misma prueba.} Sea y una cobertura fraccionaria: $y_{j} \ge  0$ y $\Sigma  y_{j} \ge  1$ sobre los $j$ con $e \in  S_{j}$, para toda e. Con el mismo razonamiento del paso 9:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+k = \sum_{e} \text{precio}(e) \le \sum_{e} \text{precio}(e) \sum_{j:\, e \in S_j} y_j = \sum_{j} y_j \sum_{e \in S_j} \text{precio}(e) \le H(\Delta) \sum_j y_j
+$}
+\]
+
+Entonces el voraz también queda a un factor $H(\Delta )$ del óptimo de la relajación lineal, que es $\le $ OPT.
+
+Comprobado por código con fracciones exactas: los Lemas 1 y 2 y el Teorema se cumplieron en 1541 instancias factibles aleatorias con $r$, $N \le  9$.
+
+\subsubsection{Qué enuncia cada autor}\label{s:20.4}
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.332\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.332\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.332\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Referencia} & \textbf{Qué enuncia} & \textbf{Qué falta confirmar} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Johnson, $D$. $S$. (1974). Approximation algorithms for combinatorial problems. \emph{$J$. Comput. Syst. Sci.} 9(3), 256–278 & Para la cobertura de conjuntos sin pesos, el voraz que elige el conjunto con más elementos nuevos usa a lo sumo $H(\Delta )$ veces el óptimo. El PDF le atribuye esta cota (Teorema 4.3.1) & El artículo no se ha comprobado; se cita como lo hace el PDF \\
+Chvátal, $V$. (1979). A greedy heuristic for the set-covering problem. \emph{Mathematics of Operations Research} 4(3), 233–235 & Extiende la cota a costos: el voraz que elige el menor costo por categoría nueva tiene costo a lo sumo $H(\Delta )$ veces el óptimo. Es la versión que usa V1 (sección \ref{s:7cota}) & Si la comparación es contra el óptimo entero o contra el de la relajación lineal \verificar{} \\
+\end{longtable}
+}
+
+La prueba de \ref{s:20.2} es el argumento de reparto de precios para el caso sin pesos. No se atribuye esa redacción exacta a ninguno de los dos artículos.
+
+\subsection{P2: familia adversaria con razón $k/2$}\label{s:21.4}
+
+Se parte de dos filas A y $B$ de $2^{k} - 1$ categorías cada una, así que $r = 2^{k+1} - 2$. Los candidatos son:
+
+\begin{itemize}
+\item \textbf{$S_{1}$, \ldots{}, $S_{k}$:} $S_{i}$ tiene $2^{i-1}$ categorías de A y $2^{i-1}$ de $B$, sin repetir entre candidatos. Entonces $|S_{i}| = 2^{i}$.
+\item \textbf{A y $B$ completas:} las dos juntas cubren todo, así que OPT $= 2$.
+\end{itemize}
+
+El voraz elige $S_{k}$, $S_{k-1}$, \ldots{}, $S_{1}$, porque en cada paso $S_{i}$ cubre $2^{i}$ categorías nuevas. A y $B$ solo cubren $2^{i} - 1$ cada una, una menos, así que no hay empates. Por inducción sobre los pasos, el voraz usa $k$ candidatos y la razón es $k/2$.
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}rrrrrrr@{}}
+\toprule
+\textbf{$N$} & \textbf{$r$} & \textbf{Voraz} & \textbf{OPT} & \textbf{Razón} & \textbf{$H(\Delta )$} & \textbf{$H(r)$} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+4 & 6 & 2 & 2 & 1,000 & 2,083 & 2,450 \\
+5 & 14 & 3 & 2 & 1,500 & 2,718 & 3,252 \\
+6 & 30 & 4 & 2 & 2,000 & 3,381 & 3,995 \\
+7 & 62 & 5 & 2 & 2,500 & 4,058 & 4,712 \\
+8 & 126 & 6 & 2 & 3,000 & 4,744 & 5,417 \\
+\end{longtable}
+}
+
+La razón $k/2$ no está acotada por ninguna constante. Como $r + 2 = 2^{k+1}$, se tiene $k = \log _{2}(r + 2) - 1$, y la razón crece como $\log  r$, igual que $H(r)$. Por eso ningún análisis puede dar al voraz un factor constante. Medida contra $H(r)$, la razón queda en 0,55 con $k = 6$.
+
+\subsection{P1: heurística por razón y garantía de $\tfrac{1}{2}$}\label{s:22}
+
+\textbf{Advertencia de notación.} En esta sección, $D$, $D(A)$, $D^{*}$ y $D_{r}$ son \textbf{reducciones}. En el resto del informe, $D(A)$ es la duración.
+
+La heurística ordena las etapas por reducción por unidad de costo, toma en ese orden las que caben y compara el resultado con la mejor etapa sola. Cuesta $\Theta (n \log  n)$ en el peor caso, por la ordenación, y no depende de $B$. Garantiza al menos la mitad de la \textbf{reducción} óptima, pero no da ninguna garantía multiplicativa sobre la \textbf{duración}.
+
+\subsubsection{Pseudocódigo}\label{s:22.1}
+
+{\footnotesize
+\begin{alltt}
+RAZÓN-CADENA(c, d, n, B)
+ 1  E \ms{\leftarrow} lista de las etapas i con c\ms{{}\sb{i}} \ms{\le} B
+ 2  ordenar E: primero las etapas con c\ms{{}\sb{i}} = 0; después, por d\ms{{}\sb{i}}/c\ms{{}\sb{i}} de mayor a menor
+ 3  A \ms{\leftarrow} \ms{\emptyset};  C \ms{\leftarrow} 0;  D \ms{\leftarrow} 0
+ 4  para cada i en E, en ese orden
+ 5      si C + c\ms{{}\sb{i}} \ms{\le} B
+ 6          A \ms{\leftarrow} A \ms{\cup} \{i\};  C \ms{\leftarrow} C + c\ms{{}\sb{i}};  D \ms{\leftarrow} D + d\ms{{}\sb{i}}
+ 7  si E está vacía:  devolver (\ms{\emptyset}, 0)
+ 8  u \ms{\leftarrow} primera etapa de E
+ 9  para cada i en E:  si d\ms{{}\sb{i}} > d_u:  u \ms{\leftarrow} i
+10  si d_u > D:  devolver (\{u\}, d_u)
+11  devolver (A, D)
+\end{alltt}
+}
+
+\begin{itemize}
+\item \textbf{Las líneas 1–6 son el voraz por razón.} Las líneas 7–11 lo comparan con la mejor etapa sola, u.
+\item \textbf{La línea 1 descarta las etapas con $c_{i} > B$.} Ninguna solución factible las contiene, porque los costos son $\ge  0$ [S1].
+\item \textbf{La línea 2 no divide.} Entre dos etapas de costo positivo, $i$ va antes que $j$ si $d_{i}\cdot c_{j} > d_{j}\cdot c_{i}$, y los empates van al menor índice. Las etapas con $c_{i} = 0$ van primero, porque su razón no está definida [S1] y siempre caben.
+\item \textbf{El voraz no se detiene en la primera etapa que no cabe.} Sigue revisando, porque una etapa posterior más barata puede caber.
+\end{itemize}
+
+\subsubsection{Deducción de $T(n)$}\label{s:22.2}
+
+Sea $m = |E| \le  n$. Se cuenta con [S6], salvo la ordenación, que se analiza aparte.
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.098\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.609\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.167\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.121\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Línea} & \textbf{Costo por ejecución} & \textbf{Ejecuciones} & \textbf{Total} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & control de $n$ vueltas; 2 por prueba (acceso, comparación) y 1 por inserción & 1 & $\le  6n + 2$ \\
+2 & ordenación por mezcla & 1 & $W(m)$ \\
+3 & 3 & 1 & 3 \\
+4 & control de $m$ vueltas & 1 & $3m + 2$ \\
+5 & 3 (acceso, suma, comparación) & $m$ & $3m$ \\
+6 & 7 (unión 1, $C$ 3, $D$ 3) & $\le  m$ & $\le  7m$ \\
+7, 8 & $1 + 2$ & 1 & 3 \\
+9 & control de $m$ vueltas; 3 por prueba; 1 por cambio & 1 & $\le  7m + 2$ \\
+10, 11 & $\le  4$ & 1 & $\le  4$ \\
+\end{longtable}
+}
+
+Sin la línea 2, el total es a lo sumo $6n + 20m + 16 \le  26n + 16$, y al menos $3n$ por el control de la línea 1. Es decir, $\Theta (n)$.
+
+\textbf{La ordenación.} Por mezcla, cada comparación de la línea 2 cuesta una constante: dos productos, cuatro accesos y dos pruebas de costo cero. Mezclar dos mitades con $m$ elementos en total cuesta a lo sumo $k_{1}\cdot m$. Entonces, para $m \ge  2$:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+W(m) = W(\lceil m/2 \rceil) + W(\lfloor m/2 \rfloor) + k_1\,m, \qquad W(1) = k_2
+$}
+\]
+
+Con $m = 2^{p}$, el nivel $\ell $ del árbol de recursión tiene $2^{\ell}$ subproblemas de tamaño $m/2^{\ell}$, que cuestan $k_{1}\cdot m$ entre todos. Hay $p$ niveles con mezcla, y $m$ hojas que cuestan $k_{2}$ cada una:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+W(m) = \sum_{\ell=0}^{p-1} 2^{\ell} \cdot k_1\,\frac{m}{2^{\ell}} + k_2\,m = k_1\,m\log_2 m + k_2\,m
+$}
+\]
+
+Para $m$ general, $W$ es creciente y $m$ está entre dos potencias de 2, así que $W(m) = \Theta (m \log  m)$. Ninguna ordenación por comparaciones puede hacerlo mejor: necesita $\Omega (m \log  m)$ comparaciones en el peor caso (Cormen et al., 2009, Teorema 8.1).
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+T(n) = \Theta(n + m \log m)
+$}
+\]
+
+\begin{itemize}
+\item \textbf{Peor caso:} todas las etapas caben solas ($m = n$), y $T(n) = \Theta (n \log  n)$. La ordenación domina.
+\item \textbf{Mejor caso:} a lo sumo una etapa cabe ($m \le  1$), y $T(n) = \Theta (n)$.
+\item \textbf{Frente a la DP:} la DP de la sección \ref{s:16} cuesta $\Theta (n\cdot B)$, que es exponencial en los bits de $B$ (\ref{s:16.7}). La heurística no depende de $B$, así que es polinomial en el tamaño de la entrada. A cambio, no garantiza el óptimo.
+\end{itemize}
+
+\subsubsection{Garantía de la mitad}\label{s:22.3}
+
+\textbf{Símbolos.}
+
+\begin{itemize}
+\item $D(A) = \Sigma  d_{i}$ sobre $i \in  A$ es la reducción de A.
+\item $D^{*}$ es la reducción óptima, y $A^{*}$ una solución que la logra.
+\item $D_{r}$ es la reducción del voraz por razón (líneas 3–6).
+\item $d_{\text{máx}}$ es la mayor $d_{i}$ entre las etapas de E.
+\item La heurística devuelve \textbf{$H = \text{máx}(D_{r}, d_{\text{máx}})$}.
+\end{itemize}
+
+\textbf{Teorema.} $H \ge  D^{*}/2$.
+
+\begin{enumerate}
+\item \textbf{Si todas las etapas de E caben juntas}, el voraz las toma todas. Toda solución factible está contenida en E (línea 1) y los $d_{i}$ son $\ge  0$, así que $D_{r} = D^{*}$ y $H = D^{*}$.
+\item \textbf{En otro caso}, sea $s$ la primera etapa de E, en el orden de la línea 2, tal que $s$ y todas las anteriores ya no caben. Sea $P$ el conjunto de las anteriores, así que $c(P) \le  B < c(P) + c_{s}$. El voraz toma todas las de $P$, porque cada prefijo cabe, así que $D_{r} \ge  D(P)$.
+\item \textbf{$c_{s} > 0$}, porque una etapa de costo 0 siempre cabe. Sea $\rho _{s} = d_{s}/c_{s}$. Por el orden, toda etapa de $P$ tiene costo 0 o razón $\ge  \rho _{s}$, y toda etapa después de $s$ tiene costo positivo y razón $\le  \rho _{s}$.
+\item \textbf{Aquí se usa el orden por razón.} Se compara $A^{*}$ con $P$:
+\begin{itemize}
+\item Si $i \in  A^{*} \setminus  P$, entonces $i$ es $s$ o viene después, así que $d_{i} \le  \rho _{s}\cdot c_{i}$.
+\item Si $i \in  P \setminus  A^{*}$, entonces $d_{i} \ge  \rho _{s}\cdot c_{i}$. Con $c_{i} = 0$ también vale, porque $d_{i} \ge  0$.
+\end{itemize}
+
+Entonces:
+\end{enumerate}
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+D^* - D(P) = \sum_{i \in A^* \setminus P} d_i - \sum_{i \in P \setminus A^*} d_i \le \rho_s \big( c(A^* \setminus P) - c(P \setminus A^*) \big) = \rho_s \big( c(A^*) - c(P) \big) \le \rho_s \big( B - c(P) \big)
+$}
+\]
+
+\begin{enumerate}
+\setcounter{enumi}{4}
+\item Como $B - c(P) < c_{s}$ y $\rho _{s} \ge  0$, se tiene $\rho _{s}(B - c(P)) \le  \rho _{s}\cdot c_{s} = d_{s}$. Por lo tanto, \textbf{$D^{*} \le  D(P) + d_{s}$}. La igualdad es posible: pasa cuando $d_{s} = 0$, y se encontró por código.
+\item \textbf{Aquí se usa la mejor etapa sola.} $s$ está en E, así que $d_{s} \le  d_{\text{máx}}$. Con el paso 2:
+\end{enumerate}
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+D^* \le D(P) + d_s \le D_r + d_{\max} \le 2 \max(D_r, d_{\max}) = 2H
+$}
+\]
+
+El voraz por razón solo no alcanza, porque le falta el término $d_{s}$. El paso 6 lo cubre con la mejor etapa sola, que cabe por la línea 1.
+
+\textbf{El 1/2 no se puede mejorar para esta heurística.} Con $c =$ (1, $M$, $M$), $d =$ (2, $M$, $M$) y $B = 2M$, el voraz toma la etapa 1 y una de las otras, y la tercera ya no cabe: $D_{r} = M + 2$. La mejor sola da $M$, y el óptimo, con las etapas 2 y 3, da $2M$. La razón ($M +$ 2)/(2M) tiende a 1/2.
+
+\subsubsection{Contraejemplo: la razón sola falla}\label{s:22.4}
+
+Sean $c =$ (1, $M$), $d =$ (2, $M$) y $B = M$, con $M \ge  3$.
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}rllr@{}}
+\toprule
+\textbf{Etapa} & \textbf{$c_{i}$} & \textbf{$d_{i}$} & \textbf{$d_{i}/c_{i}$} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & 1 & 2 & 2 \\
+2 & $M$ & $M$ & 1 \\
+\end{longtable}
+}
+
+El voraz por razón toma la etapa 1 y después la 2 ya no cabe, porque $1 + M > M$. Obtiene $D_{r} = 2$, mientras que el óptimo es $D^{*} = M$, con solo la etapa 2. La razón $2/M$ tiende a 0, así que el voraz por razón solo no tiene ninguna garantía constante. La heurística completa compara con $d_{\text{máx}} = M$ y devuelve el óptimo. Con $M = 100$: razón sola 2, heurística 100, óptimo 100.
+
+\subsubsection{A qué función objetivo se refiere la garantía}\label{s:22.5}
+
+La garantía es sobre la \textbf{reducción $D(A) = \Sigma  d_{i}$}, la función que se maximiza en la versión de Mochila (sección \ref{s:3.4}). \textbf{No} es sobre la duración, que se minimiza: $T_{0} - D(A)$.
+
+\begin{itemize}
+\item \textbf{En duración solo hay una cota aditiva.} De $H \ge  D^{*}/2$ se obtiene $T_{0} - H \le $ ($T_{0} - D^{*}$) $+ D^{*}/2$: la duración de la heurística supera a la óptima en a lo sumo $D^{*}/2$.
+\item \textbf{No hay un factor multiplicativo.} En el ejemplo de \ref{s:22.3}, con $t_{i} = d_{i} + 1$, se tiene $T_{0} = 2M + 5$. La duración óptima es 5 y la de la heurística $M + 3$, así que la razón ($M +$ 3)/5 crece sin límite. Con $M = 100$, 103 frente a 5.
+\end{itemize}
+
+Pasa lo mismo con cualquier aproximación de un problema de maximización que se reescribe como minimización restando de una constante.
+
+\subsubsection{Referencias de la heurística}\label{s:refs22}
+
+\textbf{Referencias.} El voraz que compara con la mejor etapa sola es la heurística clásica para la Mochila 0/1. Véase Kellerer, Pferschy y Pisinger (2004, \emph{Knapsack Problems}, Springer). La prueba de la garantía en \ref{s:22.3} es propia y no depende de esta referencia.
+
+\subsection{V1: voraz ponderado}\label{s:26}
+
+La sección \ref{s:7} planteó V1; la cota de Chvátal está en la sección \ref{s:7cota}. Aquí se desarrolla:
+
+\begin{itemize}
+\item el algoritmo línea por línea;
+\item su $T$;
+\item la prueba completa de la cota;
+\item qué cambia en la verificación de la sección \ref{s:21}; está en la sección \ref{s:26.5}.
+\end{itemize}
+
+El costo de auditar la interacción $j$ se escribe $a_{j}$, como en las secciones \ref{s:1} y \ref{s:7} y en el PDF 4.4 [D13].
+
+\subsubsection{La cota de Chvátal y la regla de P2}\label{s:7cota}
+
+\textbf{Adaptación de la cota.} Chvátal (1979, \emph{Mathematics of Operations Research} 4(3), 233–235) muestra que el voraz que elige la razón mínima costo / categorías nuevas cumple $a(C_{\mathrm{voraz}}) \le  H(\Delta )\cdot a^{*}$. La expresión $H(\Delta )$ se conserva, pero ahora acota el costo y exige esa regla. En el JSON, $H(4) =$ 25/12 $\approx  2{,}083$.
+
+\textbf{Con la regla de P2 la garantía se pierde.} Sea $S_{1} = R$ con $a_{1} = M$, y sean $S_{2}$, \ldots{}, $S_{r+1}$ los $r$ conjuntos unitarios $\{e\}$, cada uno con costo 1.
+
+\begin{itemize}
+\item La regla de P2 elige $S_{1}$ en el primer paso, porque cubre $r$ categorías nuevas frente a 1, y termina. Paga $M$.
+\item Los $r$ unitarios forman una cobertura de costo $r$, así que $a^{*} \le  r$.
+\item La razón es al menos $M/r$, que crece sin cota con $M$. Ninguna constante, y en particular $H(\Delta )$, acota la regla de P2 en V1.
+\end{itemize}
+
+\subsubsection{Adaptación del voraz}\label{s:26.2}
+
+En cada paso, el voraz considera los candidatos con ganancia $g_{j} = |S_{j} \cap  U| > 0$ y elige el de menor costo por categoría nueva, $a_{j}$ / $g_{j}$. En un empate elige el menor índice [D11].
+
+La regla de P2, que elige la mayor $g_{j}$, no sirve aquí. El contraejemplo de la sección \ref{s:7cota} muestra que con ella la razón contra el óptimo puede crecer sin cota.
+
+El pseudocódigo es el de \ref{s:19.1} con dos líneas cambiadas, la 9 y la 14:
+
+{\scriptsize
+\begin{alltt}
+VORAZ-COBERTURA-PONDERADA(S, a, N, r)
+ 1  para e \ms{\leftarrow} 1 hasta r:  cubierto[e] \ms{\leftarrow} falso
+ 2  para j \ms{\leftarrow} 1 hasta N
+ 3      para cada e en S_j:  cubierto[e] \ms{\leftarrow} verdadero
+ 4  para e \ms{\leftarrow} 1 hasta r
+ 5      si no cubierto[e]:  devolver «infactible»
+ 6  para e \ms{\leftarrow} 1 hasta r:  cubierto[e] \ms{\leftarrow} falso
+ 7  faltan \ms{\leftarrow} r;  C \ms{\leftarrow} \ms{\emptyset}
+ 8  mientras faltan > 0
+ 9      elegido \ms{\leftarrow} 0;  gmejor \ms{\leftarrow} 0
+10      para j \ms{\leftarrow} 1 hasta N
+11          g \ms{\leftarrow} 0
+12          para cada e en S_j
+13              si no cubierto[e]:  g \ms{\leftarrow} g + 1
+14          si g > 0 y (elegido = 0 o a_j\ms{\cdot}gmejor < a_elegido\ms{\cdot}g):  gmejor \ms{\leftarrow} g;  elegido \ms{\leftarrow} j
+15      agregar elegido a C
+16      para cada e en S_elegido
+17          si no cubierto[e]:  cubierto[e] \ms{\leftarrow} verdadero;  faltan \ms{\leftarrow} faltan \ms{-} 1
+18  devolver C
+\end{alltt}
+}
+
+\textbf{Por qué la línea 14 compara productos.} Con $g > 0$ y gmejor $> 0$:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\frac{a_j}{g} < \frac{a_{elegido}}{g_{mejor}} \iff a_j \cdot g_{mejor} < a_{elegido} \cdot g
+$}
+\]
+
+Con enteros esta comparación es exacta y no usa divisiones. Es el mismo recurso de \code{voraz\_\allowbreak{}por\_\allowbreak{}razon} en la sección \ref{s:22}.
+
+\begin{itemize}
+\item \textbf{Desempate.} El «$<$» es estricto y $j$ recorre los índices en orden creciente, así que en un empate se queda el menor índice.
+\item \textbf{Por qué hace falta «$g > 0$».} Sin esa prueba, el primer $j$ de cada vuelta se aceptaría con elegido $= 0$ aunque tuviera $g = 0$, y podría quedar elegido un candidato que no cubre nada nuevo.
+\end{itemize}
+
+\textbf{Corrección.} Es la prueba de \ref{s:19.2}, con dos cambios:
+
+\begin{itemize}
+\item \textbf{Paso 3.} Si faltan $> 0$, por la factibilidad algún $j$ tiene $g \ge  1$. El primero de ellos hace elegido $\neq  0$, y después elegido solo cambia a candidatos con $g > 0$. En la línea 15, el elegido cubre al menos una categoría nueva.
+\item \textbf{No repite candidatos.} Un candidato de $C$ tiene $g = 0$ en las vueltas siguientes, y la línea 14 exige $g > 0$.
+\end{itemize}
+
+Por lo tanto el voraz termina con una cobertura, y sigue valiendo $k = |C| \le  \text{mín}(N, r)$.
+
+\textbf{Con $a \equiv  1$} la regla es «mayor $g$, menor índice en un empate», que es la de \ref{s:19.1}, así que el resultado es el mismo $C$. Se comprobó en las instancias factibles de las 1000 con $a \equiv  1$ de \ref{s:26.5}.
+
+\subsubsection{Deducción de $T(N, r)$}\label{s:26.3}
+
+Se usa el modelo [S6] con la tabla de \ref{s:19.3}. Solo cambian las líneas 9 y 14. Se necesita una cantidad nueva:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+Z = \sum_{t=1}^{k} \big|\{\, j : S_j \cap U_t \neq \emptyset \,\}\big|
+$}
+\]
+
+$Z$ es el número de pares (vuelta, candidato) con $g > 0$. Cumple $k \le  Z \le $ kN, porque en cada vuelta hay al menos un candidato con $g > 0$ (\ref{s:26.2}) y a lo sumo $N$.
+
+\textbf{Línea 9.} Tiene 2 asignaciones y se ejecuta $k$ veces: $2k$ en total. Antes era $k$.
+
+\textbf{Línea 14.}
+
+\begin{itemize}
+\item \textbf{«$g > 0$».} Cuesta 1 y se evalúa kN veces: kN en total.
+\item \textbf{«elegido $= 0$».} Cuesta 1 y solo se evalúa si $g > 0$: $Z$ veces, $Z$ en total.
+\item \textbf{El producto cruzado.} Tiene dos accesos al arreglo a, dos multiplicaciones y una comparación, así que cuesta 5. Solo se evalúa si elegido $\neq  0$. En cada vuelta, el primer candidato con $g > 0$ encuentra elegido $= 0$, así que se evalúa $Z - k$ veces: 5(Z $- k$) en total.
+\item \textbf{La actualización.} Cuesta 2, $W$ veces: $2W$ en total. $W$ sigue cumpliendo $W \le $ kN.
+\end{itemize}
+
+La línea 14 cuesta kN $+ 6Z - 5k + 2W$, frente a kN $+ 2W$ en \ref{s:19.3}. Al sumar las diferencias a la fórmula de \ref{s:19.3}:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+T_{pond} = T + k + (6Z - 5k) = 19r + 5N + 5\sigma + 12 + 4k + 7kN + 5k\sigma + 2G + 2W + 5E + 6Z
+$}
+\]
+
+\textbf{Cotas.}
+
+\begin{itemize}
+\item \textbf{Inferior.} Como $Z \ge  k$, se tiene $T_{\mathrm{pond}} \ge  T + 2k \ge  T \ge $ 5(r $+ k(N + \sigma )$).
+\item \textbf{Superior.} Como $Z \le $ kN, se tiene $T_{\mathrm{pond}} \le  T + 6kN \le $ 31(r $+ k(N + \sigma )$) $+ 6kN \le $ 37(r $+ k(N + \sigma )$).
+\end{itemize}
+
+Por lo tanto \textbf{$T_{\mathrm{pond}} = \Theta (r + k\cdot (N + \sigma ))$}: el mismo orden que el voraz de P2, con una constante mayor.
+
+\textbf{Peor caso.} Con $k \le  \text{mín}(N, r)$ y $\sigma  \le  N\cdot r$:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+T_{pond} = O(r + \min(N, r)\,(N + N r)) = O(N \cdot r \cdot \min(N, r)) \subseteq O(N r^2)
+$}
+\]
+
+La cota se alcanza con la familia de \ref{s:19.3} y $a \equiv  1$. El voraz ponderado hace ahí las mismas elecciones que el de P2, así que $k = m + 1$ y $\sigma  = m + 3m^{2}$. Como $T_{\mathrm{pond}} \ge  T$, sigue siendo $T_{\mathrm{pond}} = \Theta (N\cdot r^{2})$.
+
+\textbf{Mejor caso.} Si un candidato cubre $R$ y es el de menor razón, $k = 1$ y $T_{\mathrm{pond}} = \Theta (r + N + \sigma )$.
+
+\textbf{Caso promedio.} Además de cómo se generan los $S_{j}$, depende de cómo se generan los pesos. No se dedujo ni se midió aquí. La medición de $k$ en \ref{s:19.3prom} corresponde a $a \equiv  1$, y no se puede trasladar a otros pesos.
+
+\textbf{Mejoras.}
+
+\begin{itemize}
+\item \textbf{Conteos incrementales (\ref{s:19.5}).} Se aplican igual: la línea 9 de \ref{s:19.5} pasa a buscar la menor razón $a_{j}$ / $g[j]$ con producto cruzado. El costo queda en $\Theta (r + \sigma  +$ kN) $= O(N\cdot r)$, y elige el mismo $C$.
+\item \textbf{Cola de prioridad perezosa.} Como $g_{j}$ solo baja, la razón $a_{j}$ / $g_{j}$ solo sube, así que basta con recalcularla al sacar un candidato de la cola. Cuesta $O(r + (N + \sigma )\cdot \log  N)$. No se implementó ni se midió.
+\end{itemize}
+
+\subsubsection{Cota: $a(C) \le  H(\Delta )\cdot a^{*}$}\label{s:26.4}
+
+\textbf{Teorema (Chvátal, 1979).} Supóngase que:
+
+\begin{itemize}
+\item la instancia es factible;
+\item $a_{j} \ge  0$ para todo $j$;
+\item $C$ es la salida del voraz de \ref{s:26.2}.
+\end{itemize}
+
+Entonces $a(C) \le  H(\Delta )\cdot a^{*}$, donde $\Delta  = \text{máx} |S_{j}|$. Como $\Delta  \le  r$, también $a(C) \le  H(r)\cdot a^{*} \le $ ($1 + \ln  r)\cdot a^{*}$.
+
+\textbf{Cita.} Chvátal, $V$. (1979). \emph{A greedy heuristic for the set-covering problem}. Mathematics of Operations Research, 4(3), 233–235.
+
+\begin{itemize}
+\item \textbf{Lo que le atribuye el PDF 4.4.} Que con la regla de menor costo por categoría nueva se conserva la cota $H(d)$, con $d$ el tamaño del conjunto más grande.
+\item \textbf{Lo que falta confirmar.} No se cita textualmente: \verificar{} la redacción exacta del enunciado y su numeración dentro del artículo.
+\item \textbf{Johnson (1974).} Trata el caso sin pesos, como dice la sección \ref{s:20}.
+\end{itemize}
+
+\textbf{Símbolos.} Son los de \ref{s:20.1}, más tres:
+
+\begin{itemize}
+\item $j_{t}$ es el candidato que el voraz elige en el paso $t$.
+\item $n_{t} = |S_{j_{t}} \cap  U_{t}| \ge  1$ es el número de categorías que el paso $t$ cubre por primera vez.
+\item precio(e) $= a_{j_{t}}$ / $n_{t}$, con $t = t(e)$: el costo del paso se reparte por igual entre las categorías que cubre por primera vez.
+\end{itemize}
+
+Como los a son mayores o iguales que 0, también precio(e) $\ge  0$.
+
+\textbf{Prueba.}
+
+\begin{enumerate}
+\item \textbf{El costo del voraz es la suma de los precios.} Los conjuntos $\mathrm{Nuevas}_{t}$ forman una partición de $R$: cada categoría se cubre por primera vez exactamente una vez, y al final todas están cubiertas (\ref{s:26.2}). El paso $t$ aporta $n_{t}$ precios iguales a $a_{j_{t}}$ / $n_{t}$, que suman $a_{j_{t}}$. Como $C$ no repite candidatos:
+\end{enumerate}
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+a(C) = \sum_{t=1}^{k} a_{j_t} = \sum_{e \in R} \operatorname{precio}(e)
+$}
+\]
+
+\begin{enumerate}
+\setcounter{enumi}{1}
+\item \textbf{Cota para una categoría.} Sea $j$ cualquier candidato, con $m = |S_{j}| \ge  1$, y sea $e_{1}$, \ldots{}, $e_{m}$ un orden de sus categorías por $t(e)$, con los empates en cualquier orden. Al inicio del paso $t = t(e_{i})$, las categorías $e_{i}$, \ldots{}, $e_{m}$ siguen sin cubrir, porque se cubren en el paso $t$ o después. Entonces $|S_{j} \cap  U_{t}| \ge  m - i + 1 \ge  1$, y $j$ es uno de los candidatos que la línea 14 compara. \textbf{Aquí se usa la regla del voraz.} La línea 14 eligió $j_{t}$ con la menor razón entre los candidatos con $g > 0$, así que:
+\end{enumerate}
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\operatorname{precio}(e_i) = \frac{a_{j_t}}{n_t} \le \frac{a_j}{|S_j \cap U_t|} \le \frac{a_j}{m - i + 1}
+$}
+\]
+
+\begin{enumerate}
+\setcounter{enumi}{2}
+\item \textbf{Cota para un conjunto.} Al sumar el paso 2 sobre $i = 1$, \ldots{}, $m$, y como $H$ es creciente y $m \le  \Delta $:
+\end{enumerate}
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\sum_{e \in S_j} \operatorname{precio}(e) \le a_j \left( \frac{1}{m} + \frac{1}{m-1} + \dots + 1 \right) = a_j\, H(m) \le a_j\, H(\Delta)
+$}
+\]
+
+\begin{enumerate}
+\setcounter{enumi}{3}
+\item \textbf{Cota con el óptimo.} $C^{*}$ cubre $R$, así que cada categoría está en al menos un $S_{j}$ con $j \in  C^{*}$. Una categoría puede contarse más de una vez; como los precios son mayores o iguales que 0, eso solo agranda la suma. \textbf{Aquí se usa que $a \ge  0$.}
+\end{enumerate}
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\sum_{e \in R} \operatorname{precio}(e) \le \sum_{j \in C^*} \sum_{e \in S_j} \operatorname{precio}(e) \le H(\Delta) \sum_{j \in C^*} a_j = H(\Delta)\, a^*
+$}
+\]
+
+\begin{enumerate}
+\setcounter{enumi}{4}
+\item \textbf{Conclusión.} Por los pasos 1 y 4, $a(C) \le  H(\Delta )\cdot a^{*}$. $\blacksquare $
+\end{enumerate}
+
+\textbf{Observaciones.}
+
+\begin{itemize}
+\item \textbf{El desempate no interviene.} El paso 2 vale para cualquier candidato de razón mínima.
+\item \textbf{Con $a \equiv  1$} el precio es $1/n_{t}$, la línea 14 elige la mayor ganancia y la prueba se reduce a la de la sección \ref{s:20}.
+\item \textbf{La regla de P2 no sirve.} Elegir la mayor $g$ no garantiza la desigualdad del paso 2, y el ejemplo de la sección \ref{s:7cota} lo confirma.
+\end{itemize}
+
+\textbf{La cota es ajustada.} Sean $r \ge  3$ y $L = \mathrm{mcm}(1, \dots , r)$. Se toman los $r$ unitarios $S_{i} = \{i\}$ con $a_{i} = L/i$, y $S_{r+1} = R$ con $a = L + 1$.
+
+\begin{itemize}
+\item \textbf{Lo que elige el voraz.} Cuando faltan las categorías 1, \ldots{}, $m$, el unitario $\{m\}$ tiene razón $L/m$, menor que la de $R$, ($L +$ 1)/m. Los demás unitarios tienen $L/i > L/m$. El voraz elige $\{r\}$, $\{r - 1\}$, \ldots{}, $\{1\}$, y paga $L\cdot H(r)$.
+\item \textbf{El óptimo.} Una cobertura que no usa $R$ tiene que usar todos los unitarios, que cuestan $L\cdot H(r)$. Como $L\cdot H(r) > L + 1$ cuando $r \ge  3$, se tiene $a^{*} = L + 1$. Con $r = 2$ hay empate: $3 = 3$.
+\item \textbf{La razón} es $L\cdot H(r)/(L + 1)$, con $\Delta  = r$, y tiende a $H(\Delta )$ cuando $r$ crece. Valores calculados por código:
+\end{itemize}
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}rrrrr@{}}
+\toprule
+\textbf{$r$} & \textbf{Voraz} & \textbf{$a^{*}$} & \textbf{Razón} & \textbf{$H(r)$} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+3 & 11 & 7 & 1,571 & 1,833 \\
+4 & 25 & 13 & 1,923 & 2,083 \\
+5 & 137 & 61 & 2,246 & 2,283 \\
+6 & 147 & 61 & 2,410 & 2,450 \\
+7 & 1089 & 421 & 2,587 & 2,593 \\
+8 & 2283 & 841 & 2,715 & 2,718 \\
+\end{longtable}
+}
+
+No se puede reemplazar $H(\Delta )$ por una función menor de $\Delta $ para este algoritmo.
+
+\subsection{V2: heurística y variante H1}\label{s:27.5}
+
+En este informe, la heurística de este pseudocódigo se llama «razón», y la variante que usa la DP en la línea 5 se llama «H1».
+
+El paso difícil es $a^{*}$, así que la heurística lo reemplaza por el voraz ponderado de la sección \ref{s:26} y deja el resto del presupuesto para acelerar:
+
+{\scriptsize
+\begin{alltt}
+V2-HEURÍSTICA(t, c, d, S, a, B_c)
+1  C_v \ms{\leftarrow} VORAZ-COBERTURA-PONDERADA(S, a, N, r)       (sección \ref{s:26.2})
+2  si C_v = «infactible»:  devolver «infactible»
+3  a(C_v) \ms{\leftarrow} \ms{\Sigma} a_j sobre j \ms{\in} C_v
+4  si a(C_v) > B_c:  devolver «no encontró solución»         (no significa que no exista)
+5  A \ms{\leftarrow} RAZÓN-CADENA(c, d, B_c \ms{-} a(C_v))                     (sección \ref{s:22})
+6  devolver (A, C_v)
+\end{alltt}
+}
+
+\textbf{$T$.} Se suman tres partes:
+
+\begin{itemize}
+\item \textbf{Línea 1.} $\Theta (r + k(N + \sigma ))$ por \ref{s:26.3}.
+\item \textbf{Línea 3.} $\Theta (k)$.
+\item \textbf{Línea 5.} $\Theta (n + m \log  m)$ por \ref{s:22.2}, con $m$ el número de etapas con $c_{i} \le  B_{c} - a(C_{v})$.
+\end{itemize}
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\begin{gathered}
+T_H = \Theta\big(r + k(N + \sigma) + n + m \log m\big), \\
+\text{peor caso: } O(N r^2 + n \log n)
+\end{gathered}
+$}
+\]
+
+Es polinomial en el tamaño de la entrada: no depende del valor de $B_{c}$ ni de $2^{r}$.
+
+\textbf{Variante H1.} En la línea 5 se usa la DP exacta de P1 en lugar de la razón. Cuesta $\Theta (r + k(N + \sigma ) + n(B_{c} - a(C_{v}) + 1))$, que ya es pseudo-polinomial.
+
+\textbf{Lo que sí garantiza.}
+
+\begin{itemize}
+\item \textbf{Corrección.} Si devuelve (A, $C_{v}$), el par es factible. $C_{v}$ cubre $R$ (\ref{s:26.2}) y $c(A) \le  B_{c} - a(C_{v})$ por la sección \ref{s:22}, así que $c(A) + a(C_{v}) \le  B_{c}$.
+\item \textbf{Infactibilidad.} Si responde «infactible» en la línea 2, es verdad: el voraz solo falla si $\bigcup  S_{j} \neq  R$.
+\item \textbf{Gasto en auditoría.} $a(C_{v}) \le  H(\Delta )\cdot a^{*}$ (Chvátal, 1979; sección \ref{s:26.4}). Por eso, si $B_{c} \ge  H(\Delta )\cdot a^{*}$, la línea 4 nunca falla.
+\item \textbf{Garantía condicionada.} La reducción es $\ge  \tfrac{1}{2}\cdot D_{\mathrm{P1}}(B_{c} - a(C_{v}))$ por la sección \ref{s:22.3}. Es una garantía respecto del mejor uso del presupuesto que el voraz dejó, no del que deja el óptimo. Con H1, la reducción es exactamente $D_{\mathrm{P1}}(B_{c} - a(C_{v}))$.
+\item \textbf{Diferencia con el óptimo.} Por \ref{s:27.3} y la monotonía de $D_{\mathrm{P1}}$, la heurística pierde por usar $B_{c} - a(C_{v})$ en vez de $B_{c} - a^{*}$. Como $a(C_{v}) - a^{*} \le $ ($H(\Delta ) - 1)\cdot a^{*}$, esa diferencia de presupuesto está acotada. La diferencia de reducción no lo está, porque depende de qué etapas caben en ese margen.
+\end{itemize}
+
+\textbf{Lo que no garantiza.}
+
+\begin{itemize}
+\item \textbf{Puede no encontrar solución aunque exista.} Basta que $a^{*} \le  B_{c} < a(C_{v})$.
+\item \textbf{No hay un factor constante sobre la reducción.} Puede devolver reducción 0 cuando el óptimo es positivo, así que ninguna constante $\kappa  > 0$ cumple «reducción $\ge  \kappa \cdot \text{óptimo}$».
+\item \textbf{No hay garantía sobre la duración}, por lo mismo que en la sección \ref{s:22.5}.
+\end{itemize}
+
+\textbf{Ejemplo, calculado por código.} Hay una etapa con $c = 1$ y $d = 10$, y la cobertura usa la familia de \ref{s:26.4} con $r = 3$: los unitarios $\{1\}$, $\{2\}$, $\{3\}$ con costos 6, 3 y 2, y $R$ con costo 7. Entonces $a^{*} = 7$ y el voraz paga $a(C_{v}) = 11$.
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}lll@{}}
+\toprule
+\textbf{$B_{c}$} & \textbf{Óptimo de V2} & \textbf{Heurística} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+7 & 0 (solo la auditoría cabe) & no encuentra solución \\
+8 a 10 & 10 & no encuentra solución \\
+11 & 10 & 0 \\
+12 o más & 10 & 10 \\
+\end{longtable}
+}
+
+\textbf{Esto no es un defecto propio de esta heurística.} Por \ref{s:27.2}, decidir si $a^{*} \le  B_{c}$ es NP-completo. Un algoritmo polinomial que siempre devolviera una solución factible cuando existe decidiría V1-DEC, y entonces $P =$ NP. Toda garantía «reducción $\ge  \kappa \cdot \text{óptimo}$» con $\kappa  > 0$ exige devolver siempre una solución factible, así que \textbf{ninguna heurística polinomial puede tener una garantía de ese tipo para V2, salvo que $P =$ NP}. Lo que sí se puede pedir es lo de la lista anterior: corrección, auditoría a lo sumo $H(\Delta )\cdot a^{*}$ y una garantía condicionada al presupuesto que queda.
+
+\textbf{Mejora posible.} Tras el voraz, quitar los candidatos redundantes de $C_{v}$, del más caro al más barato, mientras $C_{v}$ siga cubriendo $R$. $a(C_{v})$ solo baja, así que las garantías anteriores se conservan. Cuesta $O(k\cdot \sigma )$ y no se implementó.
+
+\subsection{V2: pérdida teórica}\label{s:30}
+
+El PDF 4.4 pide analizar cuánta reducción se pierde por cubrir la auditoría con el voraz en lugar de la cobertura más barata. Aquí se da el análisis teórico. El JSON, las instancias sintéticas y los tiempos están en las secciones \ref{s:31}, \ref{s:32} y \ref{s:33}.
+
+\subsubsection{Definiciones}\label{s:30.1}
+
+Supuestos: la cobertura es factible (la unión de los $S_{j}$ es $R$), los $a_{j}$ son enteros positivos [D1] y las etapas cumplen [S1].
+
+\begin{itemize}
+\item $F[b] = \mathrm{DP}[n][b]$ es la mayor reducción de P1 con presupuesto $b$ (\code{dp\_\allowbreak{}cadena\_\allowbreak{}1d}).
+\item $a^{*}$ es el costo de la cobertura más barata.
+\item $C_{v}$ es la cobertura del voraz ponderado (\ref{s:26.2}) y $W = a(C_{v})$ su costo.
+\item $\Delta  = \text{máx} |S_{j}|$, $H(\Delta )$ es el número armónico y $\bar{W} = \lfloor H(\Delta )\cdot a^{*}\rfloor $.
+\end{itemize}
+
+El algoritmo exacto obtiene $F[B_{c} - a^{*}]$ cuando $B_{c} \ge  a^{*}$ (\ref{s:27.3}). Esta sección analiza la variante H1 (\ref{s:27.5}); la versión con la razón se llama «razón». H1 es: cobertura voraz y después la DP. Obtiene $F[B_{c} - W]$ cuando $B_{c} \ge  W$. La pérdida es la diferencia, y solo está definida cuando $B_{c} \ge  W$:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\text{pérdida}(B_c) = F[B_c-a^*] - F[B_c-W]
+$}
+\]
+
+\subsubsection{La cota}\label{s:30.2}
+
+\textbf{Lema A.} $F$ es no decreciente. Una solución con costo $\le  b$ también tiene costo $\le  b + 1$, así que el máximo con $b + 1$ se toma sobre un conjunto que contiene al de $b$. $\blacksquare $
+
+\textbf{Lema $B$.} $a^{*} \le  W \le  \bar{W}$. La primera desigualdad vale porque $C_{v}$ es una cobertura y $a^{*}$ es el costo mínimo. Por \ref{s:26.4} (Chvátal, 1979), $W \le  H(\Delta )\cdot a^{*}$. Como $W$ es entero, $W \le  \lfloor H(\Delta )\cdot a^{*}\rfloor $. $\blacksquare $
+
+\textbf{Teorema.} Si $B_{c} \ge  \lceil H(\Delta )\cdot a^{*}\rceil $, entonces:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+0 \;\le\; F[B_c-a^*]-F[B_c-W] \;\le\; F[B_c-a^*]-F\big[B_c-\lfloor H(\Delta)\,a^*\rfloor\big]
+$}
+\]
+
+\textbf{Prueba.}
+
+\begin{enumerate}
+\item Se tiene $B_{c} \ge  \lceil H(\Delta )\cdot a^{*}\rceil  \ge  \bar{W} \ge  W \ge  a^{*}$ (Lema $B$). Entonces los índices $B_{c} - a^{*}$, $B_{c} - W$ y $B_{c} - \bar{W}$ son $\ge  0$, y H1 encuentra solución.
+\item Como $W \ge  a^{*}$, $B_{c} - W \le  B_{c} - a^{*}$. Por el Lema A, $F[B_{c} - W] \le  F[B_{c} - a^{*}]$, y la pérdida es $\ge  0$.
+\item Como $W \le  \bar{W}$, $B_{c} - W \ge  B_{c} - \bar{W}$. Por el Lema A, $F[B_{c} - W] \ge  F[B_{c} - \bar{W}]$.
+\item Al restar cada lado del paso 3 a $F[B_{c} - a^{*}]$, la desigualdad se invierte y queda la cota superior. $\blacksquare $
+\end{enumerate}
+
+\textbf{Como suma de incrementos.} La pérdida es una suma telescópica sobre una ventana de $W - a^{*}$ presupuestos, y la cota es la misma suma sobre una ventana de $\bar{W} - a^{*} = \lfloor (H(\Delta ) - 1)\cdot a^{*}\rfloor $. Todos los términos son $\ge  0$ y la primera ventana está dentro de la segunda:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\begin{gathered}
+\sum_{b=B_c-W+1}^{B_c-a^*}\big(F[b]-F[b-1]\big) \;\le\; \sum_{b=B_c-\bar W+1}^{B_c-a^*}\big(F[b]-F[b-1]\big), \\
+\bar W=\lfloor H(\Delta)\,a^*\rfloor
+\end{gathered}
+$}
+\]
+
+\textbf{La hipótesis se puede relajar.} Como $B_{c}$ es entero, basta $B_{c} \ge  \bar{W}$. Y para todo $B_{c} \ge  W$, aunque sea menor que $\bar{W}$:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\text{pérdida}(B_c) \;\le\; F[B_c-a^*] - F\big[\max(0,\,B_c-\bar W)\big]
+$}
+\]
+
+Porque $B_{c} - W \ge  \text{máx}(0, B_{c} - \bar{W})$, y se aplica el Lema A.
+
+\subsubsection{Qué pasa cuando $B_{c} < W$}\label{s:30.3}
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.167\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.150\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.370\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.308\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Presupuesto} & \textbf{Exacto} & \textbf{H1} & \textbf{Pérdida} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+$B_{c} < a^{*}$ & infactible & no encuentra solución, y no la hay & no definida \\
+$a^{*} \le  B_{c} < W$ & $F[B_{c} - a^{*}]$ & «no encontró solución», aunque existe & no definida; se cuenta aparte \\
+$B_{c} \ge  W$ & $F[B_{c} - a^{*}]$ & $F[B_{c} - W]$ & la diferencia \\
+\end{longtable}
+}
+
+En la franja $a^{*} \le  B_{c} < W$ no se define la pérdida como $F[B_{c} - a^{*}]$. H1 no devuelve ningún par (A, $C$), así que no hay una reducción que restar. Ponerle 0 confundiría ese caso con $B_{c} = W$, donde H1 sí devuelve una solución factible, con reducción $F[0]$. Se reporta el suceso «sin solución» y, aparte, el óptimo que se deja de obtener.
+
+La franja tiene $W - a^{*}$ presupuestos enteros, a lo sumo $\lfloor (H(\Delta ) - 1)\cdot a^{*}\rfloor $, y está vacía exactamente cuando $W = a^{*}$.
+
+\subsubsection{Cuándo la pérdida es cero}\label{s:30.4}
+
+\begin{itemize}
+\item Si $W = a^{*}$: los dos índices coinciden.
+\item Si $B_{c} \ge  \Sigma c_{i} + W$: los dos índices son $\ge  \Sigma c_{i}$, donde $F$ ya vale $\Sigma d_{i}$.
+\end{itemize}
+
+Con $B_{c} = \Sigma c_{i} + a^{*}$ el exacto ya acelera todo, pero H1 todavía puede perder si $W > a^{*}$. La cota se anula desde $B_{c} \ge  \Sigma c_{i} + \bar{W}$.
+
+\subsubsection{Se puede perder todo el óptimo}\label{s:30.5}
+
+Instancia: una etapa con $c = 1$ y $d = 10$; $R = \{1, 2\}$; $S_{1} = \{1\}$ con $a = 1$, $S_{2} = \{2\}$ con $a = 2$ y $S_{3} = \{1, 2\}$ con $a = 2$.
+
+\begin{itemize}
+\item $a^{*} = 2$, con el candidato 3.
+\item El voraz empata en razón 1 entre los candidatos 1 y 3, y toma el 1 [D11]. Después empata en razón 2 entre el 2 y el 3, y toma el 2. $W = 3$.
+\item $\Delta  = 2$, $H(2) =$ 3/2 y $H(\Delta )\cdot a^{*} = 3 = \bar{W} = W$.
+\item $F[0] = 0$ y $F[b] = 10$ para $b \ge  1$.
+\end{itemize}
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}rllll@{}}
+\toprule
+\textbf{$B_{c}$} & \textbf{Exacto} & \textbf{H1} & \textbf{Pérdida} & \textbf{Cota} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & infactible & sin solución & — & — \\
+2 & 0 & sin solución & — & — \\
+3 & 10 & 0 & 10 & 10 \\
+4 & 10 & 10 & 0 & 0 \\
+\end{longtable}
+}
+
+Con $B_{c} = 3$ se cumple la hipótesis del teorema, la cota se alcanza con igualdad y se pierde el \textbf{100 \% del óptimo}. Multiplicando $d$, la pérdida es tan grande como se quiera. Es decir, $H(\Delta )$ acota el gasto en auditoría, no la reducción perdida. El ejemplo usa la regla de empate.
+
+La cota también puede quedar floja. En el ejemplo de \ref{s:27.5} ($a^{*} = 7$, $W = 11$, $\bar{W} = 12$), con $B_{c} = 12$ la pérdida es 0 y la cota 10.
+
+\subsubsection{Qué dice esto del JSON}\label{s:30.6}
+
+\begin{itemize}
+\item $a^{*} = 24$, $W = 25$, $\Delta  = 4$ y $H(4)\cdot a^{*} = (25/12)\cdot 24 = 50$, así que $\bar{W} = 50$.
+\item La pérdida está definida desde $B_{c} = 25$. El único presupuesto «factible pero sin solución» es $B_{c} = 24$.
+\item El teorema, tal como está enunciado, cubre $B_{c} \ge  50$.
+\item La cota es muy holgada, porque cambia una ventana real de 1 presupuesto por una de 26. Con $B_{c} = 100$, la pérdida es $F[76] - F[75] = 58 - 57 = 1$ y la cota $F[76] - F[50] = 58 - 38 = 20$.
+\end{itemize}
+
+\subsubsection{Dos observaciones}\label{s:30.7}
+
+\textbf{Con la heurística de la razón en lugar de la DP.} Sea $F_{\mathrm{raz}}(b)$ su reducción con presupuesto $b$. Por \ref{s:22.3}, $F_{\mathrm{raz}}(b) \ge  F[b]/2$. Entonces, para $B_{c} \ge  W$:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+F[B_c-a^*]-F_{\text{raz}}(B_c-W) \;\le\; F[B_c-a^*]-\Big\lceil \tfrac12\,F\big[\max(0,B_c-\bar W)\big]\Big\rceil
+$}
+\]
+
+\textbf{Una cota sin el costo óptimo de auditoría.} Calcular $a^{*}$ es exponencial en $r$. Como $W \le  H(\Delta )\cdot a^{*}$, se tiene $a^{*} \ge  \lceil W/H(\Delta )\rceil $, y por el Lema A, para $B_{c} \ge  W$:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\text{pérdida}(B_c) \;\le\; F\big[B_c-\lceil W/H(\Delta)\rceil\big]-F[B_c-W]
+$}
+\]
+
+Solo usa el voraz y la fila $F$.
+
+\subsection{V3: heurística y contraejemplo}\label{s:6.v3}
+
+\subsubsection{Heurística de la ruta crítica}\label{s:29.3}
+
+En cada paso se recalculan las etapas críticas y se acelera, entre las críticas que no están en A y caben en lo que queda, la de mejor razón $d_{i}/c_{i}$. Los empates van al menor índice.
+
+{\footnotesize
+\begin{alltt}
+HEURÍSTICA-DAG(n, E, t, c, d, B)
+ 1  para i \ms{\leftarrow} 1 hasta n:  enA[i] \ms{\leftarrow} falso
+ 2  resto \ms{\leftarrow} B
+ 3  repetir
+ 4      (L, crítica) \ms{\leftarrow} ETAPAS-CRÍTICAS(n, E, t, d, enA)
+ 5      elegido \ms{\leftarrow} 0
+ 6      para i \ms{\leftarrow} 1 hasta n
+ 7          si crítica[i] y no enA[i] y c[i] \ms{\le} resto
+ 8              si elegido = 0 o MEJOR(i, elegido):  elegido \ms{\leftarrow} i
+ 9      si elegido \ms{\neq} 0
+10          enA[elegido] \ms{\leftarrow} verdadero;  resto \ms{\leftarrow} resto \ms{-} c[elegido]
+11  hasta que elegido = 0
+12  devolver L y \{i : enA[i]\}
+
+MEJOR(i, j): (c[i] = 0 y c[j] > 0)  o  (c[i] > 0 y c[j] > 0 y d[i]\ms{\cdot}c[j] > d[j]\ms{\cdot}c[i])
+
+ETAPAS-CRÍTICAS(n, E, t, d, enA)
+ a  (L, fin, orden, Adj, \ms{\theta}) \ms{\leftarrow} RUTA-MÁS-LARGA(n, E, t, d, enA)
+ b  para cada u en orden, en orden inverso
+ c      mejor \ms{\leftarrow} 0
+ d      para cada v en Adj[u]
+ e          si ini[v] > mejor:  mejor \ms{\leftarrow} ini[v]
+ f      ini[u] \ms{\leftarrow} \ms{\theta}[u] + mejor
+ g  para v \ms{\leftarrow} 1 hasta n
+ h      crítica[v] \ms{\leftarrow} (fin[v] + ini[v] \ms{-} \ms{\theta}[v] = L)
+ i  devolver L, crítica
+\end{alltt}
+}
+
+Dos precisiones sobre lo que el PDF no fija: son candidatas \textbf{todas} las etapas críticas (holgura 0, de cualquier ruta crítica), también las de $d_{i} = 0$; y las razones se comparan por producto cruzado, con las de costo 0 primero.
+
+\textbf{Deducción de $T$.} Sea U' $\le  m$ el número de actualizaciones de la línea e. La implementación recalcula el orden en la línea $b$; eso suma otro $O(n + m)$ y no cambia el orden de crecimiento.
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}ll@{}}
+\toprule
+\textbf{Líneas de ETAPAS-CRÍTICAS} & \textbf{Total} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+a & $T_{R}$ \\
+$b$ & $3n + 2$ \\
+$c$ & $n$ \\
+$d$ & $\Sigma _{u}$ ($3\cdot \mathrm{deg}^{+}(u) + 2$) $= 3m + 2n$ \\
+e & $2m +$ U' \\
+$f$ & $3n$ \\
+$g$ & $3n + 2$ \\
+$h$ & $7n$ \\
+$i$ & 1 \\
+\end{longtable}
+}
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+T_{EC} = 59n+26m+2U+X+U'+26, \qquad 59n+26m+26 \le T_{EC} \le 60n+29m+26
+$}
+\]
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}rl@{}}
+\toprule
+\textbf{Líneas de HEURÍSTICA-DAG, en una vuelta} & \textbf{Costo} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+4 & $T_{\mathrm{EC}} + 1$ \\
+5 & 1 \\
+6 & control: $3n + 2$ \\
+7 & entre 2 y 7 por cada $i$ \\
+8 & entre 0 y 19 por cada $i$ \\
+9, 10, 11 & entre 2 y 6 \\
+\end{longtable}
+}
+
+Sea $k = |A|$ al terminar. Cada vuelta menos la última acelera una etapa, así que hay $k + 1$ vueltas. Fuera del ciclo, las líneas 1, 2 y 12 cuestan a lo sumo $9n + 6$. Por tanto:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+T = \sum_{j=0}^{k} T_{vuelta}(j) + T_{fuera}
+$}
+\]
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+(k+1)(64n+26m+32) \;\le\; T \;\le\; (k+1)(89n+29m+36) + 9n+6
+$}
+\]
+
+Entonces \textbf{$T = \Theta ((k + 1)\cdot (n + m))$}, y como $k \le  n$, \textbf{$T = O(n\cdot (n + m))$}.
+
+\begin{itemize}
+\item Mejor caso, $k = 0$: $\Theta (n + m)$.
+\item Peor caso, $k = n$: DAG completo (aristas ($i$, $j$) para todo $i < j$), con $d_{i} < t_{i}$ y $B \ge  \Sigma c_{i}$. Todos los pesos son positivos, así que la única ruta crítica pasa por las $n$ etapas y cada vuelta tiene candidata. Con $m = n(n -$ 1)/2 resulta $\Theta (n^{3})$.
+\item Memoria: $\Theta (n + m)$.
+\end{itemize}
+
+\textbf{Lo que garantiza.}
+
+\begin{enumerate}
+\item \textbf{Es factible.} Siempre resto $= B - \Sigma c_{i}$ sobre $A \ge  0$, porque solo se elige con $c_{i} \le $ resto.
+\item \textbf{Termina en a lo sumo $n$ pasos de aceleración} ($n + 1$ vueltas): cada paso agrega a A una etapa que no estaba.
+\item \textbf{$L$ no aumenta} de un paso al siguiente (Lema 1 de \ref{s:28.3}), y el $L$ devuelto es $L(A)$.
+\item \textbf{$L(V) \le  L^{*} \le  L_{h} \le  L(\emptyset )$}, con $L^{*}$ el óptimo y $L_{h}$ lo que obtiene la heurística. La primera desigualdad es el Lema 1; la segunda, que su A es factible; la tercera, el punto 3.
+\item \textbf{Al parar, no hay ampliación que sirva:} ningún $Y \subseteq  V \setminus  A$ con $\Sigma c_{i}$ sobre $Y \le $ resto cumple $L(A \cup  Y) < L(A)$. Cada $i \in  Y$ cabe por sí sola, porque los costos son $\ge  0$. Como la línea 7 no la aceptó, no es crítica. Por el teorema de \ref{s:28.3}, $L(A \cup  Y) = L(A)$. $\blacksquare $
+\end{enumerate}
+
+\textbf{Lo que no garantiza.}
+
+\begin{itemize}
+\item Que el resultado sea óptimo (\ref{s:29.4}).
+\item Que cada paso reduzca $L$, ni que el presupuesto gastado haya servido (\ref{s:29.4}).
+\item Que con más presupuesto el resultado no empeore. Con $E = \{(1,2), (1,3)\}$, $t =$ (3, 6, 5), $c =$ (1, 2, 3) y $d =$ (2, 5, 1): con $B = 1$ obtiene $L = 7$, y con $B = 2$ obtiene $L = 8$.
+\item Ningún factor constante respecto al óptimo, como se demuestra a continuación.
+\end{itemize}
+
+\textbf{No tiene garantía constante.}
+
+\begin{enumerate}
+\item En una cadena, $E = \{(i, i + 1)\}$, el camino $\langle 1, \dots , n\rangle $ contiene a todos los demás y los pesos son $\ge  0$. Entonces es crítico para todo A, y todas las etapas son críticas.
+\item Por eso las candidatas son todas las etapas no aceleradas que caben, y se toma la de mayor razón. Como resto solo baja, la que no cabe una vez no vuelve a caber. Es decir, se recorren las etapas por razón y se toma cada una que quepa: es el voraz por razón de la sección \ref{s:22}, \textbf{sin la comparación con la mejor etapa sola}.
+\item Sea la cadena de \ref{s:22.4}: $c =$ (1, $M$), $d =$ (2, $M$), $B = M$, con $t =$ (3, $M + 1$) y $M \ge  3$. $L(\emptyset ) = M + 4$.
+\item La heurística elige la etapa 1 (razón 2 frente a 1). Queda $M - 1 < M$, la etapa 2 no cabe, y $L_{h} = M + 2$.
+\item El óptimo acelera solo la etapa 2: $L^{*} = 4$. Acelerar las dos cuesta $M + 1 > B$.
+\item $L_{h}$ / $L^{*} =$ ($M +$ 2)/4 crece sin cota. Para cualquier constante $\kappa $ basta $M > 4\kappa  - 2$ para que $L_{h} > \kappa \cdot L^{*}$. $\blacksquare $
+\end{enumerate}
+
+En términos de reducción, logra 2 cuando se podía lograr $M$. Las pruebas comprueban la coincidencia con \code{voraz\_\allowbreak{}por\_\allowbreak{}razon} en 2000 cadenas y esta instancia con $M = 3$, 10, 100 y 1000.
+
+\subsubsection{Una instancia donde no es óptima}\label{s:29.4}
+
+\textbf{Cómo se encontró} (python \code{buscar\_\allowbreak{}contraejemplo.py}). Búsqueda exhaustiva por $n$ creciente, hasta $n \le  7$, entre los DAG con aristas $i < j$, conexos y que no son una cadena, con $t_{i} \in  \{2\dots 5\}$, $d_{i} \in  \{1\dots t_{i} - 1\}$, $c_{i} \in  \{1, 2, 3\}$, razones $d_{i}/c_{i}$ distintas y $\text{mín} c_{i} \le  B < \Sigma c_{i}$. Con $n = 2$ no hay ninguno de esos DAG. Con $n = 3$ hay 2 formas y 148 716 instancias; en 15 044 la heurística no es óptima, y en 9936 de ellas además da un paso que no reduce $L$. De esas se eligió la de mayor $L_{h}$ / $L^{*}$, desempatando por menor $\Sigma t_{i}$, $\Sigma c_{i}$ y $B$.
+
+\textbf{Instancia} (\code{adversaria\_\allowbreak{}dag}): la etapa 1 precede a las etapas 2 y 3, que corren en paralelo. $t =$ (5, 3, 3), $c =$ (3, 3, 1), $d =$ (4, 1, 2), $B = 3$.
+
+\textbf{Heurística a mano.} Los vectores van en orden de etapa (1, 2, 3).
+
+{\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.084\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.080\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.081\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.090\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.090\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.090\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.095\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.080\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.226\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.081\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Vuelta} & \textbf{A} & \textbf{resto} & \textbf{$\theta $} & \textbf{fin} & \textbf{ini} & \textbf{holgura} & \textbf{$L$} & \textbf{Candidatas (razón)} & \textbf{Elige} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & $\emptyset $ & 3 & 5, 3, 3 & 5, 8, 8 & 8, 3, 3 & 0, 0, 0 & 8 & 1 (4/3), 2 (1/3), 3 (2) & 3 \\
+2 & $\{3\}$ & 2 & 5, 3, 1 & 5, 8, 6 & 8, 3, 1 & 0, 0, 2 & 8 & ninguna: $c_{1} = c_{2} = 3 > 2$ & — \\
+\end{longtable}
+}
+
+Resultado: $A = \{3\}$ y $L_{h} = 8$.
+
+\textbf{Exacto a mano}, en el orden de las máscaras:
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}rlrlrrlr@{}}
+\toprule
+\textbf{mask} & \textbf{A} & \textbf{Costo} & \textbf{¿Factible?} & \textbf{$\langle 1, 2\rangle $} & \textbf{$\langle 1, 3\rangle $} & \textbf{$L(A)$} & \textbf{mejorL después} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+0 & $\emptyset $ & 0 & sí & 8 & 8 & 8 & 8 \\
+1 & $\{1\}$ & 3 & sí & 4 & 4 & 4 & 4 \\
+2 & $\{2\}$ & 3 & sí & 7 & 8 & 8 & 4 \\
+3 & $\{1, 2\}$ & 6 & no & 3 & 4 & — & 4 \\
+4 & $\{3\}$ & 1 & sí & 8 & 6 & 8 & 4 \\
+5 & $\{1, 3\}$ & 4 & no & 4 & 2 & — & 4 \\
+6 & $\{2, 3\}$ & 4 & no & 7 & 6 & — & 4 \\
+7 & $\{1, 2, 3\}$ & 7 & no & 3 & 2 & — & 4 \\
+\end{longtable}
+}
+
+Óptimo: $A = \{1\}$ y $L^{*} = 4$. La razón $L_{h}$ / $L^{*}$ es 2.
+
+\textbf{Por qué falla.}
+
+\begin{itemize}
+\item Hay dos rutas críticas de duración 8. La etapa 3 está en una sola; la etapa 1, en las dos.
+\item La razón $d_{i}/c_{i}$ mide cuánto se acorta la etapa, no cuánto baja $L$. Acelerar la 3 tiene la mejor razón (2) y baja $L$ en 0, porque $\langle 1, 2\rangle $ sigue midiendo 8. Acelerar la 1 tiene razón 4/3 y baja $L$ en 4.
+\item La decisión no se deshace: después de pagar la 3 quedan 2 unidades y la etapa 1 cuesta 3.
+\end{itemize}
+
+\textbf{En el DAG base} también queda por encima del óptimo:
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.109\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.184\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.109\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.410\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.184\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Vuelta} & \textbf{$L$ al empezar} & \textbf{resto} & \textbf{Etapas críticas} & \textbf{Elige ($c$, $d$)} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & 225 & 72 & 1, 4, 6, 8, 11, 16, 18, 20 & 6 (13, 10) \\
+2 & 215 & 59 & 1, 4, 6, 8, 11, 16, 18, 20 & 8 (17, 13) \\
+3 & 208 & 42 & 1, 4, 5, 10, 13, 15, 16, 18, 19, 20 & 4 (16, 12) \\
+4 & 202 & 26 & 1, 2, 5, 10, 13, 15, 16, 18, 19, 20 & 2 (12, 9) \\
+5 & 196 & 14 & 1, 4, 5, 10, 13, 15, 16, 18, 19, 20 & 10 (12, 9) \\
+6 & 192 & 2 & 1, 4, 5, 9, 11, 16, 18, 20 & ninguna \\
+\end{longtable}
+}
+
+Da $L_{h} = 192$ con $\{2, 4, 6, 8, 10\}$, de costo 70, frente a $L^{*} = 184$. La razón es 1,043. Las etapas críticas cambian entre vueltas, como pedía [D14].

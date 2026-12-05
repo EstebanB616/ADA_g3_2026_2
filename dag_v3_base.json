@@ -1,0 +1,204 @@
+{
+  "descripcion": "DAG base de V3 [D14]: aristas sobre las 20 etapas del JSON del proyecto",
+  "semilla": 2026,
+  "capas": [
+    [
+      "E01"
+    ],
+    [
+      "E02",
+      "E03",
+      "E04"
+    ],
+    [
+      "E05",
+      "E06",
+      "E07"
+    ],
+    [
+      "E08",
+      "E09",
+      "E10"
+    ],
+    [
+      "E11",
+      "E12",
+      "E13"
+    ],
+    [
+      "E14",
+      "E15",
+      "E16"
+    ],
+    [
+      "E17",
+      "E18",
+      "E19"
+    ],
+    [
+      "E20"
+    ]
+  ],
+  "flujo": [
+    {
+      "origen": "E01",
+      "destino": "E02"
+    },
+    {
+      "origen": "E01",
+      "destino": "E03"
+    },
+    {
+      "origen": "E01",
+      "destino": "E04"
+    },
+    {
+      "origen": "E02",
+      "destino": "E05"
+    },
+    {
+      "origen": "E03",
+      "destino": "E05"
+    },
+    {
+      "origen": "E03",
+      "destino": "E07"
+    },
+    {
+      "origen": "E04",
+      "destino": "E05"
+    },
+    {
+      "origen": "E04",
+      "destino": "E06"
+    },
+    {
+      "origen": "E04",
+      "destino": "E07"
+    },
+    {
+      "origen": "E05",
+      "destino": "E09"
+    },
+    {
+      "origen": "E05",
+      "destino": "E10"
+    },
+    {
+      "origen": "E06",
+      "destino": "E08"
+    },
+    {
+      "origen": "E06",
+      "destino": "E10"
+    },
+    {
+      "origen": "E07",
+      "destino": "E09"
+    },
+    {
+      "origen": "E07",
+      "destino": "E10"
+    },
+    {
+      "origen": "E08",
+      "destino": "E11"
+    },
+    {
+      "origen": "E08",
+      "destino": "E12"
+    },
+    {
+      "origen": "E08",
+      "destino": "E13"
+    },
+    {
+      "origen": "E09",
+      "destino": "E11"
+    },
+    {
+      "origen": "E09",
+      "destino": "E12"
+    },
+    {
+      "origen": "E09",
+      "destino": "E13"
+    },
+    {
+      "origen": "E10",
+      "destino": "E12"
+    },
+    {
+      "origen": "E10",
+      "destino": "E13"
+    },
+    {
+      "origen": "E11",
+      "destino": "E14"
+    },
+    {
+      "origen": "E11",
+      "destino": "E16"
+    },
+    {
+      "origen": "E12",
+      "destino": "E14"
+    },
+    {
+      "origen": "E12",
+      "destino": "E15"
+    },
+    {
+      "origen": "E12",
+      "destino": "E16"
+    },
+    {
+      "origen": "E13",
+      "destino": "E15"
+    },
+    {
+      "origen": "E13",
+      "destino": "E16"
+    },
+    {
+      "origen": "E14",
+      "destino": "E18"
+    },
+    {
+      "origen": "E14",
+      "destino": "E19"
+    },
+    {
+      "origen": "E15",
+      "destino": "E17"
+    },
+    {
+      "origen": "E15",
+      "destino": "E18"
+    },
+    {
+      "origen": "E15",
+      "destino": "E19"
+    },
+    {
+      "origen": "E16",
+      "destino": "E17"
+    },
+    {
+      "origen": "E16",
+      "destino": "E18"
+    },
+    {
+      "origen": "E17",
+      "destino": "E20"
+    },
+    {
+      "origen": "E18",
+      "destino": "E20"
+    },
+    {
+      "origen": "E19",
+      "destino": "E20"
+    }
+  ]
+}

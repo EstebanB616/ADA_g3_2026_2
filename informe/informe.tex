@@ -1,0 +1,44 @@
+% Proyecto Ruta: informe técnico. Se compila con pdfLaTeX (dos pasadas).
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-tabla,es-noshorthands,es-nodecimaldot]{babel}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{graphicx,booktabs,longtable,array,float,alltt,adjustbox,enumitem}
+\usepackage{upquote}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\verificar}[1]{\textbf{[VERIFICAR\if\relax\detokenize{#1}\relax\else\ #1\fi]}}
+\newcommand{\ms}[1]{\makebox[0.525em][c]{\ensuremath{#1}}}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+\emergencystretch=3em
+% el índice necesita sitio para números como «A.10»
+\makeatletter
+\renewcommand*\l@subsection{\@dottedtocline{2}{1.5em}{3.1em}}
+\makeatother
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+\title{Proyecto Ruta: aceleración de etapas y cobertura de auditorías. Informe técnico}
+\author{Juan Jose Gamboa \and Juan Esteban Bustos}
+\date{Noviembre--diciembre de 2026}
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+\input{secciones/01_introduccion}
+\input{secciones/02_modelo}
+\input{secciones/03_supuestos}
+\input{secciones/04_dureza}
+\input{secciones/05_exactos}
+\input{secciones/06_aproximados}
+\input{secciones/07_validacion}
+\input{secciones/08_conclusiones}
+\input{secciones/09_referencias}
+\input{secciones/A_codigo}
+\input{secciones/B_valores}
+\input{secciones/C_guia}
+\end{document}

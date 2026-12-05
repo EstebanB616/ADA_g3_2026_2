@@ -1,0 +1,278 @@
+\section{Guía de sustentación}\label{s:anexo:guia}
+
+\subsection{Preguntas y respuestas modelo}\label{s:11}
+
+Son cinco preguntas sobre la formalización. Cada respuesta está pensada para decirse en voz alta en menos de dos minutos.
+
+\subsubsection{Pregunta 1. ¿Por qué el tamaño de la entrada se mide con $\log  B$ y no con $B$?}\label{s:11.q1}
+
+\textbf{Respuesta.} El tamaño de una entrada es el número de bits que hacen falta para escribirla. El número $B$ se escribe con $\lambda (B) = \lfloor \log _{2} B\rfloor  + 1$ bits; por ejemplo, 72 ocupa 7 bits. Por eso $B$ aporta $\Theta (\log  B)$ al tamaño, no $B$.
+
+\textbf{Consecuencia.} Como $B \ge  2^{\lambda (B) - 1}$, un costo $n\cdot B$ cumple $n\cdot B \ge  n\cdot 2^{\lambda (B) - 1}$: es exponencial en el número de bits de $B$. Si se agregan 10 bits a $B$, la entrada crece solo 10 bits, pero $B$, y con él $n\cdot B$, puede multiplicarse por unas $2^{10} = 1024$. Ese costo es polinomial en el \emph{valor} de $B$ y exponencial en su \emph{tamaño}: eso significa «pseudo-polinomial».
+
+\subsubsection{Pregunta 2. Deduce que minimizar $D(A)$ equivale a maximizar $\Sigma  d_{i}$. ¿Qué papel cumple $d_{i} \le  t_{i}$?}\label{s:11.q2}
+
+\textbf{Respuesta.} Sea $T_{0} = \Sigma t_{i}$. Ese número no depende de A, así que $D(A) = T_{0} - V(A)$, con $V(A) = \Sigma  d_{i}$ sobre A. Para dos factibles A y $A'$: $D(A) \le  D(A')$ si y solo si $T_{0} - V(A) \le  T_{0} - V(A')$, si y solo si $V(A) \ge  V(A')$. Por lo tanto el A que minimiza la duración es el mismo que maximiza la reducción, y $\min  D = T_{0} - \max  V$.
+
+\textbf{Papel de $d_{i} \le  t_{i}$.} La equivalencia \textbf{no} la necesita: basta con que $T_{0}$ sea constante. Lo que garantiza es que el modelo tenga sentido, es decir, que cada etapa acelerada dure $t_{i} - d_{i} \ge  0$ y por lo tanto $D(A) \ge  0$. Sin ella, una etapa podría tener duración negativa.
+
+\subsubsection{Pregunta 3. ¿Por qué $N = 35$ y no 20? ¿Por qué la parcial nunca hace falta en P2 y sí en V1?}\label{s:11.q3}
+
+\textbf{Respuesta.} Por [D3] cada par (etapa, variante) es un candidato. Las 20 etapas tienen auditoría completa, y 15 tienen además parcial (E04, E08, E12, E16 y E20 no la tienen). Por eso $N = 20 + 15 = 35$.
+
+\textbf{En P2.} Toda parcial $p$ está contenida en la completa $q$ de su etapa. Si una cobertura óptima usa $p$, se cambia $p$ por $q$ (o simplemente se quita $p$ si $q$ ya está). El número de conjuntos no aumenta y lo cubierto no disminuye. Siempre existe entonces un óptimo sin parciales: la parcial nunca \emph{hace falta}.
+
+\textbf{En V1.} Ahora se paga $a_{j}$, y la parcial es más barata (en E01, 3 frente a 6). Cambiar $p$ por $q$ puede subir el costo, así que la parcial sí puede estar en el óptimo. Lo que sigue siendo cierto, porque $a_{p} > 0$, es que un óptimo nunca usa las dos variantes de una misma etapa.
+
+\subsubsection{Pregunta 4. En V2, demuestra la condición de infactibilidad. ¿Por qué $C$ no aparece en el objetivo?}\label{s:11.q4}
+
+\textbf{Respuesta.} Se demuestra que la instancia es factible si y solo si existe una cobertura y $a^{*} \le  B_{c}$.
+
+\begin{itemize}
+\item \textbf{Si se cumplen ambas}, se toma la cobertura más barata $C^{*}$ y no se acelera nada: el par ($\emptyset $, $C^{*}$) cubre $R$ y cuesta $a^{*} \le  B_{c}$.
+\item \textbf{Si existe un par factible (A, $C$)}, entonces $C$ es una cobertura, así que existe al menos una. Además $a^{*} \le  a(C) \le  \Sigma  c_{i}$ sobre $A + a(C) \le  B_{c}$, donde la segunda desigualdad usa $c_{i} \ge  0$.
+\end{itemize}
+
+Así, si $a^{*} > B_{c}$ no hay solución.
+
+\textbf{Por qué $C$ no aparece en el objetivo.} La duración depende solo de qué etapas se aceleran. Auditar no acorta ninguna etapa: es una obligación (cubrir $R$) que consume presupuesto. Por eso $C$ aparece solo en las restricciones. La idea de gastar en auditoría lo mínimo posible, $a^{*}$, viene de aquí; su demostración formal está en la sección \ref{s:27.3} [D4].
+
+\subsubsection{Pregunta 5. Con el rombo, ¿por qué V3 no es una Mochila con valores $d_{i}$? ¿Qué etapas sí se comportan como en P1?}\label{s:11.q5}
+
+\textbf{Respuesta.} En la Mochila cada objeto aporta un valor fijo, $d_{i}$, sin importar los demás. En el DAG la duración es el \textbf{máximo} sobre las rutas, y lo que se gana al acelerar una etapa depende de si esa etapa está en la ruta crítica y de qué más se aceleró. En el rombo:
+
+\begin{itemize}
+\item Acelerar la etapa 2 ($d_{2} = 4$) solo baja $L$ de 14 a 13, porque la ruta $P_{3}$ pasa a ser la crítica.
+\item Acelerar la etapa 3 ($d_{3} = 5$) no baja nada, porque la etapa 3 no está en la ruta crítica.
+\item Acelerar las dos baja $L$ en 4, que no es $1 + 0$.
+\item Con $B = 3$, la Mochila elegiría $\{3\}$ por tener mayor $d$, y no mejora nada; el óptimo real es $\{2\}$.
+\end{itemize}
+
+\textbf{Etapas que sí se comportan como en P1.} Las etapas 1 y 4 están en todas las rutas. Acelerar una de ellas resta $d_{i}$ a todas las rutas maximales a la vez, así que el máximo baja exactamente $d_{i} = 1$. Las rutas no maximales no cambian esto, porque con pesos $\ge  0$ nunca superan a la ruta maximal que las contiene. En una cadena todas las etapas están en la única ruta, y por eso P1 es aditivo.
+
+\subsection{Para la sustentación sin notas}\label{s:C.sinnotas}
+
+\subsubsection{NP-dureza de P1}\label{g:12.7}
+
+Sobre la sección \ref{s:12}.
+
+La dirección Mochila $\le _{p}$ P1-DEC y por qué la contraria no prueba nada. La construcción $t_{i} = d_{i} = v_{i}$, $c_{i} = w_{i}$, $B = W$, $K = V$, y por qué $t_{i} = v_{i}$. Las dos direcciones con el mismo testigo $S = A$, el certificado con verificador $O(|I|^{2})$, y por qué la NP-completitud es débil.
+
+\subsubsection{NP-dureza de P2}\label{g:13.7}
+
+Sobre la sección \ref{s:13}.
+
+La dirección VC $\le _{p}$ P2-DEC y la construcción (aristas como categorías, vértices como candidatos, $K = k$). El lema «$U$ es vertex cover si y solo si $\bigcup  S_{j} = R$» y cómo da las dos direcciones con el mismo conjunto. Que $f$ es lineal porque $\Sigma  |S_{j}| = 2m$. El filtro $r \le  \Sigma  |S_{j}|$ del verificador, y que P2 es NP-difícil en sentido fuerte mientras P1 solo en sentido débil.
+
+\subsubsection{DP de P1}\label{g:16.8}
+
+Sobre la sección \ref{s:16}.
+
+Qué significa $\mathrm{DP}[i][b]$ y los dos casos de la recurrencia. De dónde sale $n(B+1)$ y por qué $T$ queda entre $9nB$ y $60nB$. Por qué $2^{\beta}$ hace que el costo sea pseudo-polinomial. Cuidado con poner $\mathrm{DP}[i][0] = 0$ como caso base: es falso si $c_{i} = 0$ y $d_{i} > 0$.
+
+\subsubsection{Fuerza bruta}\label{g:17.4}
+
+Sobre las secciones \ref{s:17} y \ref{s:17.2}.
+
+Por qué hay $2^{n}$ subconjuntos y de dónde sale el factor $n$. Por qué buscar por tamaño creciente garantiza el mínimo. Por qué P2 es exponencial en el peor caso pero $O(N^{k}\ast )$ con $k^{*}$ fijo.
+
+\subsubsection{Voraz de P2}\label{g:19.5}
+
+Sobre la sección \ref{s:19}.
+
+Por qué cada vuelta cubre al menos una categoría nueva, y por qué eso necesita la factibilidad. Por qué $k \le  \text{mín}(N, r)$. De dónde sale $N\cdot r^{2}$: hasta $r$ vueltas, y cada una lee $\sigma  \le  N\cdot r$. Por qué el peor caso y el promedio difieren: $k = r/2 + 1$ en la familia de \ref{s:19.3} frente a $k \approx  1{,}2\cdot \ln  r$ medido. Por qué la mejora devuelve el mismo $C$.
+
+\subsubsection{Cota $H(\Delta )$}\label{g:20.4}
+
+Sobre la sección \ref{s:20}.
+
+Qué es el precio de una categoría y por qué los precios suman $k$. Por qué al ordenar $S_{j}$ por paso de cobertura, la categoría i-ésima paga a lo sumo 1/(s $- i + 1$). En qué único paso se usa la regla voraz. Por qué $H(\Delta ) \le  H(r) \le  1 + \ln  r$.
+
+\subsubsection{Heurística de P1}\label{g:22.6}
+
+Sobre la sección \ref{s:22}.
+
+Por qué la ordenación domina y cuesta $\Theta (n \log  n)$. En qué paso se usa el orden por razón y en cuál la mejor etapa sola. Por qué la razón sola puede quedar tan lejos como $2/M$. Por qué la garantía es sobre la reducción y no sobre la duración.
+
+\subsubsection{V1: voraz ponderado}\label{g:26.5}
+
+Sobre las secciones \ref{s:7} y \ref{s:26}.
+
+\begin{itemize}
+\item La formalización y por qué minimizar el costo no es lo mismo que minimizar el número de candidatos.
+\item Por qué la regla cambia a la razón mínima, y por qué se compara con productos.
+\item Por qué hace falta «$g > 0$» en la línea 14.
+\item Que $T_{\mathrm{pond}}$ tiene el mismo orden que el voraz de P2.
+\item Los cinco pasos de la prueba, en particular en cuál se usa la regla (el 2) y en cuál $a \ge  0$ (el 4).
+\item La familia ajustada.
+\item Por qué \code{fuerza\_\allowbreak{}bruta\_\allowbreak{}cobertura} ya no calcula $a^{*}$.
+\end{itemize}
+
+\subsubsection{V2: dureza, exacto y heurística}\label{g:27.6}
+
+Sobre las secciones \ref{s:14} y \ref{s:27} y \ref{s:27.5}.
+
+\begin{itemize}
+\item La formulación con (i) y (ii), y por qué y no está en el objetivo.
+\item Las dos restricciones de \ref{s:27.2} y por qué la segunda da dureza fuerte.
+\item La prueba de dos líneas del teorema de separación.
+\item Por qué el algoritmo exacto es $\Theta (N\cdot 2^{r} + n\cdot B_{c})$ en el peor caso y por qué no se puede esperar uno pseudo-polinomial.
+\item Lo que la heurística garantiza y lo que no, y por qué ninguna heurística polinomial puede garantizar un factor sobre la reducción.
+\end{itemize}
+
+\subsubsection{V3: ruta crítica}\label{g:28.4}
+
+Sobre las secciones \ref{s:28} y \ref{s:28.3}.
+
+\begin{itemize}
+\item La definición de $L(A)$ y de etapa crítica, y por qué dependen de A.
+\item Por qué Kahn produce un orden topológico y detecta ciclos.
+\item La inducción que prueba que $\mathrm{fin}[u]$ es definitivo cuando se usa.
+\item La deducción de $T(n, m)$ con $\Sigma _{u} \mathrm{deg}^{+}(u) = m$: por qué recorrer las listas cuesta $3m + 2n$ y no $n\cdot m$.
+\item Los cinco pasos del teorema, y por qué no permite descartar etapas no críticas en una búsqueda.
+\end{itemize}
+
+\subsubsection{V2: pérdida teórica}\label{g:30.8}
+
+Sobre la sección \ref{s:30}.
+
+\begin{itemize}
+\item Por qué $F$ es no decreciente.
+\item Por qué $W \le  \lfloor H(\Delta )\cdot a^{*}\rfloor $ y no solo $W \le  H(\Delta )\cdot a^{*}$.
+\item Los cuatro pasos de la prueba, y en cuál se invierte la desigualdad.
+\item Los tres rangos de $B_{c}$ y por qué la pérdida no está definida en el segundo.
+\item El ejemplo de \ref{s:30.5} a mano: $H(\Delta )$ no limita la reducción perdida.
+\end{itemize}
+
+\subsubsection{Generadores}\label{g:23.4}
+
+Sobre la sección \ref{s:23}.
+
+Qué controla cada parámetro, sobre todo \code{fraccion\_\allowbreak{}B} y \code{p}. Por qué $d_{i} \le  t_{i}$ se cumple siempre. Qué hace la reparación de factibilidad y por qué ocurre con probabilidad ($1 - p)^{N}$. Qué resultado da cada instancia adversaria.
+
+\subsubsection{Medición de tiempos}\label{g:24.4}
+
+Sobre la sección \ref{s:24}.
+
+Por qué se mide la implementación en Python puro y no una vectorizada. Por qué la mediana y no el promedio. Por qué la generación de la instancia queda fuera del cronómetro. Por qué los segundos dependen de la máquina, pero la forma de la curva no.
+
+\subsubsection{Pruebas de P1 y P2}\label{g:18.3}
+
+Sobre la sección \ref{s:7.correccion}.
+
+Por qué coincidir con la fuerza bruta da confianza en la DP, pero no la demuestra: la demostración es la de la sección \ref{s:16}. Por qué se comparan los óptimos y no los conjuntos. Por qué en la versión 1D el presupuesto baja.
+
+\subsubsection{Gráficas (a) a (e)}\label{g:25.6}
+
+Sobre la sección \ref{s:7.tiempos}.
+
+Qué es $T$ teórica en cada serie y por qué no lleva constantes. Por qué $\Theta $ predice un cociente acotado y no constante. Cómo se lee la pendiente en log-log, y por qué la fuerza bruta va en escala semilogarítmica. Qué dos desviaciones hay, qué hipótesis se descartaron y por qué no se afirma su causa.
+
+\subsubsection{Peor caso del voraz}\label{g:25.7}
+
+Sobre la sección \ref{s:24.5}.
+
+Por qué en la familia $k = m + 1$ y de dónde sale $15m^{3}$, del término $5k\sigma $. Por qué un cociente que baja sigue siendo compatible con $\Theta $: basta que quede entre dos constantes positivas. Por qué la versión con conteos es $\Theta (r^{2})$ aquí. Por qué la pendiente esperada del conteo exacto no es 3. Por qué es el peor caso en tiempo y no en razón de aproximación.
+
+\subsubsection{Verificación de la cota de P2}\label{g:21.5}
+
+Sobre la sección \ref{s:21}.
+
+Por qué se usa la fuerza bruta para OPT y por qué limita $N$ a 20. Por qué fracciones exactas y no decimales. Cómo se construye la familia adversaria y por qué su razón es $k/2$. Por qué una verificación empírica no es una prueba.
+
+\subsubsection{Verificación de la cota de V1}\label{g:34.8}
+
+Sobre la sección \ref{s:34}.
+
+\begin{itemize}
+\item Por qué \code{fuerza\_\allowbreak{}bruta\_\allowbreak{}cobertura} ya no sirve con costos.
+\item La recurrencia de la DP sobre máscaras y por qué basta el orden creciente.
+\item Por qué el recorrido de subconjuntos cuesta $\Theta (\sigma  + 2^{N})$ y no $\Theta (N\cdot 2^{N})$.
+\item Por qué se compara con fracciones exactas.
+\item La deducción de $L/(L + 1)$.
+\item Por qué 6008 instancias sin violaciones no demuestran la cota.
+\end{itemize}
+
+\textbf{Dónde es más probable un error.}
+
+\begin{itemize}
+\item Leer $|C^{*}|$ como el menor número de candidatos de cualquier cobertura: es el menor entre las de costo $a^{*}$.
+\item Comparar distribuciones con las 2000 instancias: el control llega a $N = 20$ y las ponderadas a $N = 18$. Para comparar hay que usar las 1500 comunes.
+\item Redondear: 2520/2521 se ve como 1,000 con tres decimales, aunque la cota no se alcanza.
+\item Decir que las instancias aleatorias nunca llegan a la cota: con $\Delta  = 2$ sí llegan.
+\end{itemize}
+
+\subsubsection{V3: experimento}\label{g:29.6}
+
+Sobre la sección \ref{s:29.5}.
+
+\begin{itemize}
+\item La deducción de (19n/2 $+ 7)\cdot 2^{n}$, con $\Sigma  k\cdot C(n,k) = n\cdot 2^{n-1}$.
+\item Cuándo la cota $2^{n}(n+m)$ es ajustada y cuándo no.
+\item Por qué la heurística es $\Theta ((k+1)(n+m))$ y por qué $k \le  n$.
+\item La prueba del punto 5 de las garantías, que usa el teorema de \ref{s:28.3}.
+\item Por qué en una cadena es el voraz por razón, y el ejemplo $c =$ (1, $M$), $d =$ (2, $M$), $B = M$ con sus dos duraciones.
+\item La instancia de tres etapas a mano y la frase clave: la razón mide cuánto se acorta la etapa, no cuánto baja $L$.
+\item Por qué el cociente del exacto no es plano y qué no puede distinguir el experimento.
+\end{itemize}
+
+\subsubsection{V2: barrido en el JSON}\label{g:31.7}
+
+Sobre la sección \ref{s:31.barrido}.
+
+\begin{itemize}
+\item Por qué basta una sola fila $F$ para todo el barrido.
+\item Por qué con $W - a^{*} = 1$ la pérdida es $F[b] - F[b-1]$, y las cuentas de $B_{c} = 29$ y 248.
+\item La identidad de \ref{s:31.4}: el cambio de índice y por qué solo sobreviven los dos extremos.
+\item Por qué la cota es unas 25 veces la pérdida real.
+\item Cómo se separa la pérdida de la razón en cobertura (165) y mochila (194).
+\end{itemize}
+
+\textbf{Dónde es más probable un error.} En los desplazamientos de índice ($B_{c}$ frente a $B_{c} - a^{*}$ y $B_{c} - W$), en el extremo del barrido ($\Sigma c_{i} + a^{*}$ frente a $\Sigma c_{i} + W$) y en el número de presupuestos de la media: 225 con solución, no 226.
+
+\subsubsection{V2: sintéticas}\label{g:32.6}
+
+Sobre la sección \ref{s:32}.
+
+\begin{itemize}
+\item Los tres estados de un caso y por qué solo uno entra en la media.
+\item Por qué se usan las mismas etapas en las tres distribuciones.
+\item Por qué la pérdida crece con $W - a^{*}$ y por qué la relativa cae con el presupuesto.
+\item La familia adversaria con $r = 6$ a mano: 147 frente a 61.
+\item Por qué en la adversaria la pérdida baja con $p = 80$ \% y 90 \%.
+\item Por qué las instancias aleatorias de este experimento no muestran el peor caso.
+\end{itemize}
+
+\textbf{Dónde es más probable un error.} En promediar la pérdida incluyendo casos sin solución como si fueran cero, en olvidar que $p = 100$ \% aporta ceros al promedio total y en comparar un mismo $p$ entre distribuciones como si fuera el mismo presupuesto.
+
+\subsubsection{V2: tiempo del exacto}\label{g:33.8}
+
+Sobre la sección \ref{s:33}.
+
+\begin{itemize}
+\item Qué términos forman $K$ y $D$ y qué fase del algoritmo mide cada uno.
+\item Por qué $t$ / $K$ sube con $B_{c}$ y eso no contradice la cota.
+\item Por qué la pendiente es 1 solo si $\alpha  = \Theta (2^{r})$, y por qué los $r$ unitarios lo garantizan.
+\item Cómo se lee la escala semilogarítmica: pendiente 1 de $\log _{2} t$ significa que el tiempo se duplica con cada unidad de $r$.
+\item Por qué se cronometra aparte la fase de máscaras.
+\end{itemize}
+
+\textbf{Dónde es más probable un error.} En afirmar pendiente 1 para cualquier instancia, en usar $B_{c}$ en vez de $B_{c} - a^{*}$ dentro de $D$ y en leer un cociente que cambia como si refutara $\Theta $.
+
+\subsubsection{Código y reproducción}\label{g:35.4}
+
+Sobre el anexo \ref{s:anexo:codigo}.
+
+\begin{itemize}
+\item Qué corre \code{ejecutar\_\allowbreak{}todo.py}, en qué orden y por qué \code{graficar\_\allowbreak{}ruta.py} va al final.
+\item Por qué una semilla fija y el mismo orden de sorteos dan la misma instancia.
+\item Qué cifras cambian entre corridas y cuáles no.
+\end{itemize}
+
+\textbf{Dónde es más probable un error.}
+
+\begin{itemize}
+\item Correr \code{python medir\_\allowbreak{}ruta.py} suelto: sobrescribe los tiempos que cita el documento. \code{ejecutar\_\allowbreak{}todo.py} no lo hace.
+\item Medir con el equipo ocupado o en batería.
+\item Cambiar el orden de los sorteos dentro de una prueba: la semilla sería la misma y las instancias no.
+\end{itemize}

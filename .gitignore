@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+resultados/
+graficas/
+
+# LaTeX
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz

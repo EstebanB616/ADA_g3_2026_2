@@ -1,0 +1,36 @@
+\section{Valores de control del JSON}\label{s:anexo:valores}\label{s:10}
+
+\textbf{Valores de control (verificados por código sobre el JSON).} $\Sigma t = 501$, $\Sigma c = 224$, $\Sigma d = 165$. Con $B = 72$: reducción 55 (duración 446). Cobertura de costo mínimo $a^{*} = 24$; mínima por número de candidatos: 4. Con $B_{c} = 100$: reducción 58 (duración 443). Voraz ponderado: costo 25 y reducción 57.
+
+La tabla reúne las cifras del JSON que aparecen en el informe.
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.367\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.515\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.113\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Cantidad} & \textbf{Valor} & \textbf{Sección} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+$n$, $N$, $r$, $\Delta $ & 20, 35, 12, 4 & \ref{s:1} \\
+$\Sigma t_{i}$, $\Sigma c_{i}$, $\Sigma d_{i}$ & 501, 224, 165 & \ref{s:1} \\
+$B$, $B_{c}$ & 72, 100 & \ref{s:1} \\
+$\Sigma |S_{j}|$ & 95 & \ref{s:1} \\
+Bits de $I_{1}$ & 260 (265 contando $n$) & \ref{s:3.1} \\
+P1: reducción óptima con $B = 72$ & 55 (duración 446), etapas $\{2, 3, 4, 6, 8, 12\}$, costo 72 & \ref{s:22.6} \\
+P1: mejor etapa sola & 13 & \ref{s:22.6} \\
+P2: voraz & candidatos 2, 28, 11 y 5; $T = 4264$ & \ref{s:19.3} \\
+P2: fuerza bruta & $\{1, 11, 14, 28\}$, $k^{*} = 4$; 10 918 de 59 535 subconjuntos & \ref{s:17.2} \\
+$H(\Delta ) = H(4)$, $H(r) = H(12)$ & 25/12, 86021/27720 & \ref{s:1} \\
+V1: voraz ponderado & candidatos 1, 21, 23, 20 y 31; costo 25 & \ref{s:26.5} \\
+V1: costo mínimo $a^{*}$ & 24, candidatos 13, 30, 32 y 33 & \ref{s:27.6} \\
+V2: máscaras visitadas & 1544 de 4096 & \ref{s:27.6} \\
+V2 con $B_{c} = 100$: exacto, H1, razón & 58 (duración 443), 57, 55 & \ref{s:27.6} \\
+V2: $\bar{W}$; $F[50]$, $F[51]$, $F[75]$, $F[76]$ & 50; 38, 39, 57, 58 & \ref{s:30.6} \\
+V3, DAG base con $B = 72$: $L(\emptyset )$, $L(V)$ & 225, 147 & \ref{s:29.1} \\
+V3: exacto & $L = 184$ con $\{1, 4, 5, 6, 8, 20\}$, costo 72 & \ref{s:29.2} \\
+V3: heurística & $L = 192$ con $\{2, 4, 6, 8, 10\}$, costo 70 & \ref{s:29.3} \\
+V3: subconjuntos factibles $F$ & 70 195 de $2^{20}$ & \ref{s:29.2} \\
+\end{longtable}
+}

@@ -1,0 +1,23 @@
+\section{Introducción y alcance}\label{s:sec:intro}
+
+\subsection{Problemas que se estudian}\label{s:intro:problemas}
+
+Este informe estudia los dos problemas del Proyecto Ruta y sus tres variantes:
+
+\begin{itemize}
+\item \textbf{P1}, aceleración de la cadena de etapas, equivalente a la Mochila 0/1.
+\item \textbf{P2}, cobertura mínima de auditoría (Set Cover).
+\item \textbf{V1}, cobertura ponderada: cada candidato de auditoría tiene un costo.
+\item \textbf{V2}, presupuesto conjunto para acelerar y auditar.
+\item \textbf{V3}, etapas en paralelo, con precedencias en un grafo dirigido acíclico (DAG).
+\end{itemize}
+
+P1 y P2 tienen ficha completa; V1, V2 y V3 se presentan como cambios sobre ellas [D6]. Para los problemas se dan el modelo, la NP-dureza, los algoritmos exactos con su $T(n)$, los aproximados o heurísticos con sus cotas y la validación experimental. Los ejemplos resueltos a mano son P1 con 32 subconjuntos, P2 con un caso donde el voraz no es óptimo y V3 con un rombo de 4 etapas.
+
+\subsection{Fuentes: enunciado oficial y JSON}\label{s:intro:fuentes}
+
+El enunciado oficial «Proyecto-2026B», que prevalece sobre la versión Word [D9], y el archivo \code{entrada\_\allowbreak{}G3\_\allowbreak{}mochila\_\allowbreak{}20\_\allowbreak{}nodos.json}. Los supuestos y decisiones se citan entre corchetes, por ejemplo [S1] o [D3]. En este informe, «PDF» seguido de un número es una sección o un resultado del enunciado oficial; los demás números remiten al propio informe.
+
+\subsection{Organización del informe}\label{s:intro:organizacion}
+
+La sección \ref{s:sec:modelo} fija el modelo y la notación, y la sección \ref{s:2} reúne los supuestos y las decisiones. La sección \ref{s:sec:dureza} trata la NP-dureza; la sección \ref{s:sec:exactos}, los algoritmos exactos; la sección \ref{s:sec:aprox}, los aproximados y las heurísticas. La sección \ref{s:sec:validacion} contiene la validación experimental, la sección \ref{s:sec:conclusiones} las conclusiones y limitaciones, y la sección \ref{s:sec:referencias} las referencias. Los anexos \ref{s:anexo:codigo}, \ref{s:anexo:valores} y \ref{s:anexo:guia} tienen el código y cómo reproducirlo, los valores de control del JSON y la guía de sustentación.

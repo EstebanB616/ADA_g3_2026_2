@@ -1,0 +1,767 @@
+\section{Algoritmos exactos y su $T(n)$}\label{s:sec:exactos}
+
+\subsection{Modelo de costo}\label{s:15}
+
+Los costos se cuentan con el modelo [S6]. Los subconjuntos guardados como máscaras de bits usan [S8] y [S9], y las comparaciones con costos, [S10]. La tabla de supuestos está en la sección \ref{s:2.supuestos}.
+
+\subsection{P1: programación dinámica}\label{s:16}
+
+La DP resuelve P1 de forma exacta en $T(n,B) = \Theta (n\cdot B)$ para $n$, $B \ge  1$, más $\Theta (n)$ para recuperar las etapas elegidas.
+
+\subsubsection{Definición de $\mathrm{DP}[i][b]$}\label{s:16.1}
+
+Para $0 \le  i \le  n$ y $0 \le  b \le  B$, sea $\mathcal{A}(i,b)$ el conjunto de los $A \subseteq  \{1..i\}$ cuyo costo total es a lo sumo $b$. Entonces:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+DP[i][b] = \max \Big\{ \sum_{k \in A} d_k \;:\; A \in \mathcal{A}(i,b) \Big\}
+$}
+\]
+
+Es la mayor reducción posible usando solo las primeras $i$ etapas y gastando \textbf{a lo sumo} $b$. La respuesta es $\mathrm{DP}[n][B]$, y la duración mínima es $T_{0} - \mathrm{DP}[n][B]$.
+
+\subsubsection{Recurrencia y correctitud}\label{s:16.2}
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\begin{gathered}
+DP[0][b] = 0, \\
+DP[i][b] = \begin{cases} \max\big(DP[i-1][b],\; DP[i-1][b-c_i] + d_i\big) & \text{si } c_i \le b \\ DP[i-1][b] & \text{si } c_i > b \end{cases}
+\end{gathered}
+$}
+\]
+
+\textbf{Demostración, por inducción en $i$.} El caso base vale porque el único conjunto posible es $\emptyset $. Si la fila $i-1$ es correcta, todo $A \in  \mathcal{A}(i,b)$ cae en uno de dos casos:
+
+\begin{enumerate}
+\item \textbf{$i \notin $ A.} Estos conjuntos son exactamente $\mathcal{A}(i-1,b)$, y el mejor vale $\mathrm{DP}[i-1][b]$.
+\item \textbf{$i \in  A$.} Solo es posible si $c_{i} \le  b$. Se escribe $A = A' \cup  \{i\}$, con $A' \in  \mathcal{A}(i-1, b - c_{i})$. El mejor vale $\mathrm{DP}[i-1][b - c_{i}] + d_{i}$.
+\end{enumerate}
+
+El máximo de los dos casos es $\mathrm{DP}[i][b]$. $\blacksquare $
+
+\textbf{Principio de optimalidad.} Si A es óptimo para (i,b) y contiene a $i$, entonces $A \setminus  \{i\}$ es óptimo para ($i-1$, $b - c_{i}$). Si hubiera un $A''$ mejor en ese subproblema, $A'' \cup  \{i\}$ sería factible para (i,b) y mejor que A, lo cual es una contradicción.
+
+\subsubsection{Pseudocódigo}\label{s:16.3}
+
+{\footnotesize
+\begin{alltt}
+DP-CADENA(c, d, n, B)
+ 1  para b \ms{\leftarrow} 0 hasta B
+ 2      DP[0][b] \ms{\leftarrow} 0
+ 3  para i \ms{\leftarrow} 1 hasta n
+ 4      para b \ms{\leftarrow} 0 hasta B
+ 5          DP[i][b] \ms{\leftarrow} DP[i\ms{-}1][b]
+ 6          si c[i] \ms{\le} b
+ 7              v \ms{\leftarrow} DP[i\ms{-}1][b \ms{-} c[i]] + d[i]
+ 8              si v > DP[i][b]
+ 9                  DP[i][b] \ms{\leftarrow} v
+10  devolver DP
+\end{alltt}
+}
+
+\subsubsection{Recuperar las etapas elegidas}\label{s:16.4}
+
+{\footnotesize
+\begin{alltt}
+RECUPERAR(DP, c, n, B)
+ 1  A \ms{\leftarrow} \ms{\emptyset}
+ 2  b \ms{\leftarrow} B
+ 3  para i \ms{\leftarrow} n bajando hasta 1
+ 4      si DP[i][b] \ms{\neq} DP[i\ms{-}1][b]
+ 5          agregar i a A
+ 6          b \ms{\leftarrow} b \ms{-} c[i]
+ 7  devolver A
+\end{alltt}
+}
+
+Si las dos celdas difieren, el máximo vino del caso $i \in  A$. Si son iguales, existe un óptimo sin $i$. En todo momento se cumplen dos igualdades:
+
+\begin{itemize}
+\item (reducción ya elegida) $+ \mathrm{DP}[i][b] = \mathrm{DP}[n][B]$;
+\item (costo ya elegido) $+ b = B$.
+\end{itemize}
+
+Al llegar a $i = 0$, $\mathrm{DP}[0][b] = 0$, así que A logra $\mathrm{DP}[n][B]$ con costo $B - b \le  B$.
+
+\subsubsection{Deducción de $T(n,B)$}\label{s:16.5}
+
+Se usa el modelo de costo [S6]. Un ciclo de $k$ vueltas cuesta 1 (inicio) $+ (k+1)$ comparaciones $+ 2k$ (incrementos) $= 3k + 2$. Dos cantidades dependen de los datos:
+
+\begin{itemize}
+\item $M = \Sigma _{i} \max (0, B - c_{i} + 1)$, las veces que se cumple la línea 6;
+\item $U$, las veces que se cumple la línea 8, con $0 \le  U \le  M \le  n(B+1)$.
+\end{itemize}
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}rlll@{}}
+\toprule
+\textbf{Línea} & \textbf{Costo por ejecución} & \textbf{Ejecuciones} & \textbf{Total} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & control, $k = B+1$ & 1 & $3B + 5$ \\
+2 & 2 (acceso, asignación) & $B+1$ & $2B + 2$ \\
+3 & control, $k = n$ & 1 & $3n + 2$ \\
+4 & control, $k = B+1$ & $n$ & $n(3B + 5)$ \\
+5 & 4 ($i-1$, dos accesos, asignación) & $n(B+1)$ & $4n(B+1)$ \\
+6 & 2 (acceso, comparación) & $n(B+1)$ & $2n(B+1)$ \\
+7 & 7 ($i-1$, $b-c$, suma, tres accesos, asignación) & $M$ & $7M$ \\
+8 & 2 (acceso, comparación) & $M$ & $2M$ \\
+9 & 2 (acceso, asignación) & $U$ & $2U$ \\
+10 & 1 & 1 & 1 \\
+\end{longtable}
+}
+
+Las líneas 5 y 6 salen de la doble sumatoria, y al sumar toda la columna se obtiene $T$:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\begin{gathered}
+\sum_{i=1}^{n} \sum_{b=0}^{B} 6 = \sum_{i=1}^{n} 6(B+1) = 6nB + 6n, \\
+T(n,B) = 9nB + 14n + 5B + 10 + 9M + 2U
+\end{gathered}
+$}
+\]
+
+\begin{itemize}
+\item \textbf{Cota inferior} ($M = U = 0$): $T \ge  9nB$.
+\item \textbf{Cota superior} ($U = M = n(B+1)$): $T \le  20nB + 25n + 5B + 10$. Para $n$, $B \ge  1$, cada uno de $n$, $B$ y 1 es $\le $ nB, así que $T \le  60nB$.
+\end{itemize}
+
+Como $9nB \le  T \le  60nB$, \textbf{$T(n,B) = \Theta (n\cdot B)$}.
+
+\textbf{Recuperación.} Las líneas 1, 2 y 7 cuestan 3; el ciclo, $3n + 2$; la línea 4, $4n$; las líneas 5 y 6, 4 por cada etapa elegida. En total, $7n + 5 + 4|A| \le  11n + 5$, es decir, \textbf{$\Theta (n)$}.
+
+\subsubsection{Memoria}\label{s:16.6}
+
+La tabla completa tiene $(n+1)(B+1)$ celdas [S5], es decir, $\Theta (n\cdot B)$. En el JSON son $21 \cdot  73 = 1533$. Esta versión usa $O(B)$:
+
+{\footnotesize
+\begin{alltt}
+DP-CADENA-1D(c, d, n, B)
+ 1  para b \ms{\leftarrow} 0 hasta B:  F[b] \ms{\leftarrow} 0
+ 2  para i \ms{\leftarrow} 1 hasta n
+ 3      para b \ms{\leftarrow} B bajando hasta c[i]
+ 4          F[b] \ms{\leftarrow} max(F[b], F[b \ms{-} c[i]] + d[i])
+ 5  devolver F
+\end{alltt}
+}
+
+\begin{itemize}
+\item \textbf{Por qué $b$ baja.} Al calcular $F[b]$, la celda $F[b - c_{i}]$ todavía guarda la fila $i-1$. Si $b$ subiera, la etapa $i$ podría acelerarse más de una vez.
+\item \textbf{Qué se pierde.} Las filas intermedias, y con ellas la recuperación de A.
+\item \textbf{Qué se conserva.} $F$ es la última fila, $\mathrm{DP}[n][\cdot ]$: la mejor reducción para todos los presupuestos de 0 a $B$. Eso es lo que usará V2.
+\end{itemize}
+
+\subsubsection{Por qué $O(n\cdot B)$ es pseudo-polinomial}\label{s:16.7}
+
+Sea $\beta  = \lceil \log _{2}B\rceil $. Los bits exactos son $\lfloor \log _{2}B\rfloor  + 1$, que difiere de $\beta $, en 1, solo cuando $B$ es potencia de 2.
+
+\begin{enumerate}
+\item Para $B \ge  2$, por definición de $\beta $, $2^{\beta -1} < B \le  2^{\beta}$.
+\item Al multiplicar por $n$, $n\cdot 2^{\beta -1} < n\cdot B \le  n\cdot 2^{\beta}$. Por lo tanto \textbf{$T = \Theta (n\cdot 2^{\beta})$}: lineal en el valor de $B$ y exponencial en sus bits.
+\item \textbf{Una familia donde no es polinomial.} Sean $B = 2^{n}$ y todos los $c_{i}$ entre $2^{n-1}$ y $2^{n}$, con $t_{i}$ y $d_{i}$ de a lo sumo $n$ bits. La entrada ocupa $\Theta (n^{2})$ bits, pero $T \ge  9n\cdot 2^{n}$, que ningún polinomio en $n^{2}$ acota.
+\end{enumerate}
+
+\textbf{Ejemplo.} Con $n = 20$ y $B = 72$, $n\cdot B = 1440$. Con 10 bits más, $B = 73$ 728 y $n\cdot B = 1$ 474 560: la entrada crece 10 bits y el trabajo se multiplica por 1024.
+
+\textbf{No contradice la NP-dureza.} La NP-dureza se mide en bits, y en bits este algoritmo es exponencial. Por eso P1 es NP-difícil en sentido débil.
+
+\subsection{P1: fuerza bruta}\label{s:17}
+
+En Python y en un minuto, la fuerza bruta llega a $n = 24$ etapas en P1, y a unos 200 candidatos en P2 cuando el óptimo tiene 4. Los costos se cuentan con [S6] y [S8].
+
+\label{s:17.1}
+
+Cada $A \subseteq  \{1..n\}$ se representa con un entero $m$ entre 0 y $2^{n} - 1$: la etapa $i$ está en A si el bit $i$ de $m$ es 1.
+
+{\footnotesize
+\begin{alltt}
+FB-CADENA(c, d, n, B)
+ 1  mejor \ms{\leftarrow} 0
+ 2  sol \ms{\leftarrow} 0
+ 3  ult \ms{\leftarrow} 2\ms{{}\sp{n}} \ms{-} 1
+ 4  para m \ms{\leftarrow} 0 hasta ult
+ 5      costo \ms{\leftarrow} 0
+ 6      D \ms{\leftarrow} 0
+ 7      para i \ms{\leftarrow} 1 hasta n
+ 8          si el bit i de m es 1
+ 9              costo \ms{\leftarrow} costo + c[i]
+10              D \ms{\leftarrow} D + d[i]
+11      si costo \ms{\le} B
+12          si D > mejor
+13              mejor \ms{\leftarrow} D
+14              sol \ms{\leftarrow} m
+15  devolver (mejor, sol)
+\end{alltt}
+}
+
+\textbf{Es correcto.} Cada subconjunto corresponde a exactamente un $m$, así que se revisan todos. Invariante: antes de cada vuelta, \code{mejor} es la mayor reducción factible entre los $m$ ya revisados. Al inicio vale 0, que es el valor de $\emptyset $, siempre factible. Las líneas 11–14 conservan el invariante. Al terminar se revisaron los $2^{n}$ subconjuntos, así que \code{mejor} es el óptimo.
+
+\textbf{Dos identidades que usa la deducción.}
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\begin{gathered}
+\sum_{k=0}^{n} \binom{n}{k} = (1+1)^n = 2^n, \\
+\sum_{k=0}^{n} k\binom{n}{k} = n \sum_{k=1}^{n} \binom{n-1}{k-1} = n\,2^{n-1}
+\end{gathered}
+$}
+\]
+
+La primera es el binomio de Newton y cuenta las vueltas del ciclo de la línea 4. La segunda usa $k\cdot C(n,k) = n\cdot C(n-1,k-1)$ y cuenta cuántas veces se cumple la línea 8: un subconjunto de tamaño $k$ la cumple $k$ veces.
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}rlll@{}}
+\toprule
+\textbf{Líneas} & \textbf{Costo por ejecución} & \textbf{Ejecuciones} & \textbf{Total} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1, 2, 3, 15 & 1, 1, 3, 1 & 1 & 6 \\
+4 & control, $2^{n}$ vueltas & 1 & $3\cdot 2^{n} + 2$ \\
+5, 6 & $1 + 1$ & $2^{n}$ & $2\cdot 2^{n}$ \\
+7 & control, $n$ vueltas: $3n + 2$ & $2^{n}$ & $3n\cdot 2^{n} + 2\cdot 2^{n}$ \\
+8 & 4 ($i-1$, desplazar, AND, comparar) & $n\cdot 2^{n}$ & $4n\cdot 2^{n}$ \\
+9, 10 & $3 + 3$ & $n\cdot 2^{n-1}$ & $3n\cdot 2^{n}$ \\
+11 & 1 & $2^{n}$ & $2^{n}$ \\
+12 & 1 & $F$ & $F$ \\
+13, 14 & $1 + 1$ & $U$ & $2U$ \\
+\end{longtable}
+}
+
+$F$ es el número de subconjuntos factibles y $U$ las veces que mejora el óptimo, con $U \le  F \le  2^{n}$. Al sumar:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+T(n) = 10n\,2^n + 8\cdot 2^n + 8 + F + 2U
+$}
+\]
+
+Por abajo, $T \ge  10n\cdot 2^{n}$. Por arriba, $T \le  10n\cdot 2^{n} + 11\cdot 2^{n} + 8 \le  25n\cdot 2^{n}$ para $n \ge  1$. Por lo tanto \textbf{$T(n) = \Theta (n\cdot 2^{n})$}, con memoria $O(1)$ además de la entrada. $B$ no aparece: este costo no depende del valor del presupuesto.
+
+\subsection{P2: fuerza bruta}\label{s:17.2}
+
+Se prueban todos los conjuntos de 1 candidato, luego los de 2, y así hasta la primera cobertura.
+
+{\footnotesize
+\begin{alltt}
+FB-COBERTURA(S, N, r)
+ 1  para j \ms{\leftarrow} 1 hasta N:  P[j] \ms{\leftarrow} máscara de r bits de S_j
+ 2  R \ms{\leftarrow} 2^r \ms{-} 1
+ 3  si P[1] \ms{\cup} \ms{\dots} \ms{\cup} P[N] \ms{\neq} R:  devolver «infactible»
+ 4  para k \ms{\leftarrow} 1 hasta N
+ 5      C \ms{\leftarrow} (1, 2, \ms{\dots}, k)
+ 6      repetir
+ 7          u \ms{\leftarrow} 0
+ 8          para l \ms{\leftarrow} 1 hasta k
+ 9              u \ms{\leftarrow} u \ms{\cup} P[C[l]]
+10          si u = R:  devolver C
+11      mientras SIGUIENTE(C, k, N)
+\end{alltt}
+}
+
+{\footnotesize
+\begin{alltt}
+SIGUIENTE(C, k, N)          (siguiente combinación en orden lexicográfico)
+ 1  i \ms{\leftarrow} k
+ 2  mientras i \ms{\ge} 1 y C[i] = N \ms{-} k + i:  i \ms{\leftarrow} i \ms{-} 1
+ 3  si i = 0:  devolver falso
+ 4  C[i] \ms{\leftarrow} C[i] + 1
+ 5  para l \ms{\leftarrow} i+1 hasta k:  C[l] \ms{\leftarrow} C[l\ms{-}1] + 1
+ 6  devolver verdadero
+\end{alltt}
+}
+
+\textbf{Es correcto.}
+
+\begin{itemize}
+\item \textbf{Termina:} la línea 3 garantiza que $\{1..N\}$ cubre $R$, así que a más tardar se devuelve con $k = N$.
+\item \textbf{Es óptimo:} al llegar al tamaño $k$ ya se revisaron todos los conjuntos de tamaño 1 a $k-1$ y ninguno cubre. El vacío tampoco, porque $r \ge  1$. Entonces la primera cobertura encontrada tiene tamaño mínimo, que llamamos $k^{*}$.
+\end{itemize}
+
+\textbf{Deducción de $T$.}
+
+\begin{enumerate}
+\item \textbf{Preparación (líneas 1–3):} $O(N\cdot r)$. Es la verificación de factibilidad que exige el PDF 4.3.
+\item \textbf{Un subconjunto de tamaño $k$:} las líneas 7–10 cuestan $1 + (3k+2) + 4k + 1 = 7k + 4$. SIGUIENTE cuesta a lo sumo $15k$, porque cada uno de sus dos ciclos da a lo sumo $k$ vueltas. La línea 5 y el control de la línea 4 suman a lo sumo $10k$ por tamaño. En total, cada subconjunto cuesta entre $7k$ y $37k$.
+\item \textbf{Cuántos subconjuntos:} hay $C(N,k)$ de cada tamaño. Se revisan todos los de tamaño menor que $k^{*}$, y $p$ de tamaño $k^{*}$, con $1 \le  p \le  C(N,k^{*})$.
+\end{enumerate}
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\begin{gathered}
+T(N,r) = O(N r) + \Theta\Big( \sum_{k=1}^{k^*-1} k \binom{N}{k} + k^* p \Big), \\
+1 \le p \le \binom{N}{k^*}
+\end{gathered}
+$}
+\]
+
+\begin{itemize}
+\item \textbf{Peor caso, $k^{*} = N$} ($N$ conjuntos unitarios disjuntos, $r = N$). La suma es $\Sigma  k\cdot C(N,k) = N\cdot 2^{N-1}$, así que \textbf{$T = \Theta (N\cdot 2^{N})$}. Se revisan $2^{N} - 1$ subconjuntos, por la identidad $\Sigma  C(N,k) = 2^{N}$ sin contar el vacío.
+\item \textbf{$k^{*}$ fijo.} Como $k\cdot C(N,k) \le  N^{k}$, la suma es $\le  N + N^{2} + \dots  + N^{k}\ast  \le  2\cdot N^{k}\ast $ para $N \ge  2$. Entonces \textbf{$T = O(N\cdot r + N^{k}\ast )$}.
+\item \textbf{$k^{*} \le  \text{mín}(N, r)$.} En una cobertura mínima cada conjunto cubre alguna categoría que los demás no cubren; si no, sobraría. Con $r = 12$ fijo el costo es polinomial en $N$, aunque de grado hasta 12.
+\end{itemize}
+
+\subsection{V1: cálculo exacto del costo mínimo $a^{*}$}\label{s:v1exacto}
+
+\code{fuerza\_\allowbreak{}bruta\_\allowbreak{}cobertura} no sirve para V1: recorre los tamaños en orden creciente y devuelve la primera cobertura que encuentra, que minimiza $|C|$ y no $a(C)$. Hay dos reemplazos exactos.
+
+\begin{itemize}
+\item \textbf{Recorrer los $2^{N}$ subconjuntos} y quedarse con la cobertura más barata. Revisando cada subconjunto desde cero cuesta $\Theta (N\cdot 2^{N})$, razonable con $N \le  20$; la implementación que se describe más abajo cuesta $\Theta (\sigma  + 2^{N})$.
+\item \textbf{DP sobre máscaras de categorías [S7].} Se define $f[\emptyset ] = 0$, y para cada máscara $X$ en orden creciente y cada $j$: $f[X \cup  S_{j}] \leftarrow  \text{mín}(f[X \cup  S_{j}], f[X] + a_{j})$. Entonces $a^{*} = f[R]$.
+\begin{itemize}
+\item \textbf{Por qué el orden creciente basta.} $X \cup  S_{j} \ge  X$ como entero, así que $f[X]$ ya es definitivo cuando se usa.
+\item \textbf{Por qué la DP es exacta aunque permita repetir candidatos.} Con $a \ge  0$, repetir un candidato nunca baja el costo.
+\item \textbf{Costo.} $\Theta (N\cdot 2^{r})$ en tiempo y $\Theta (2^{r})$ en memoria, que sirve aunque $N$ sea grande.
+\end{itemize}
+\end{itemize}
+
+Se calculan los dos y se exige que coincidan.
+
+\textbf{Costo del recorrido de subconjuntos.} La unión y el costo del subconjunto $m$ salen de los de $m$ sin su menor candidato, ya calculados. Se supone que una máscara de $r$ categorías cabe en una palabra.
+
+\begin{itemize}
+\item Preparar las máscaras de los $S_{j}$: $\Theta (\sigma )$, con $\sigma $ la suma de los tamaños de los $S_{j}$.
+\item Recorrer $m = 1$, \ldots{}, $2^{N} - 1$ con trabajo $\Theta (1)$ cada uno: la suma de $2^{N} - 1$ términos $\Theta (1)$ es $\Theta (2^{N})$.
+\item Escribir la cobertura elegida: $\Theta (N)$.
+\item Total: $\Theta (\sigma  + 2^{N})$ en tiempo y $\Theta (2^{N})$ en memoria.
+\end{itemize}
+
+El valor $\Theta (N\cdot 2^{N})$ es el costo de revisar cada subconjunto desde cero.
+
+La DP sobre máscaras de categorías, con su pseudocódigo y su $T_{\mathrm{cob}}$ deducida, es la primera fase del algoritmo exacto de V2 (sección \ref{s:27.4}).
+
+\subsection{V2: separación y algoritmo exacto}\label{s:27}
+
+La sección \ref{s:8} planteó V2 y la sección \ref{s:14} trata su dureza. Aquí y en las secciones \ref{s:27.5} y \ref{s:27.6} se completa ese planteamiento y se agregan tres cosas:
+
+\begin{itemize}
+\item la demostración de que basta gastar en auditoría el mínimo $a^{*}$, que la sección \ref{s:8} dejó pendiente [D4];
+\item un algoritmo exacto con su $T$ deducida;
+\item una heurística, con lo que garantiza y lo que no.
+\end{itemize}
+
+\subsubsection{Separación: basta gastar $a^{*}$ en auditoría}\label{s:27.3}
+
+\textbf{Teorema.} Sea $D_{\mathrm{P1}}(b)$ la mayor reducción de P1 con presupuesto $b$, es decir, $\mathrm{DP}[n][b]$ de la sección \ref{s:16}. Si la instancia es factible, el óptimo de V2 es $D_{\mathrm{P1}}(B_{c} - a^{*})$. Además, ($A^{*}$, $C^{*}$) es óptimo si $C^{*}$ es una cobertura de costo $a^{*}$ y $A^{*}$ es óptimo para P1 con presupuesto $B_{c} - a^{*}$.
+
+\textbf{Prueba.}
+
+\begin{enumerate}
+\item \textbf{$(\ge )$} ($A^{*}$, $C^{*}$) cumple (ii) porque $C^{*}$ cubre $R$. Cumple (i) porque $c(A^{*}) + a^{*} \le $ ($B_{c} - a^{*}$) $+ a^{*} = B_{c}$. Su reducción es $D_{\mathrm{P1}}(B_{c} - a^{*})$.
+\item \textbf{$(\le )$} Sea (A, $C$) factible. Por (ii), $C$ es una cobertura, así que $a(C) \ge  a^{*}$. Por (i), $c(A) \le  B_{c} - a(C) \le  B_{c} - a^{*}$. Entonces A es factible para P1 con presupuesto $B_{c} - a^{*}$, y su reducción es $\le  D_{\mathrm{P1}}(B_{c} - a^{*})$.
+\end{enumerate}
+
+Ambas partes dan la igualdad. $\blacksquare $
+
+La clave es que $C$ no aparece en el objetivo, así que cada unidad que no se gasta en auditoría queda para acelerar. Además, $D_{\mathrm{P1}}$ es no decreciente en $b$, porque una solución con presupuesto $b$ sigue siendo factible con $b + 1$.
+
+La separación no quita la dificultad: calcular $a^{*}$ es NP-difícil (\ref{s:27.2}).
+
+\subsubsection{Algoritmo exacto}\label{s:27.4}
+
+Tiene dos fases:
+
+\begin{itemize}
+\item $a^{*}$ con una DP sobre máscaras de categorías, que usa $r$ pequeño [S7] y $r \le  64$ [S8];
+\item la DP de P1 de la sección \ref{s:16} con presupuesto $B_{c} - a^{*}$.
+\end{itemize}
+
+{\footnotesize
+\begin{alltt}
+COBERTURA-MIN-COSTO(S, a, N, r)
+ 1  para j \ms{\leftarrow} 1 hasta N:  P_j \ms{\leftarrow} 0;  para cada e en S_j:  P_j \ms{\leftarrow} P_j OR (1 << (e \ms{-} 1))
+ 2  Rm \ms{\leftarrow} (1 << r) \ms{-} 1
+ 3  para X \ms{\leftarrow} 0 hasta Rm:  f[X] \ms{\leftarrow} \ms{\infty};   f[0] \ms{\leftarrow} 0
+ 4  para X \ms{\leftarrow} 0 hasta Rm
+ 5      si f[X] < \ms{\infty}
+ 6          para j \ms{\leftarrow} 1 hasta N
+ 7              Y \ms{\leftarrow} X OR P_j
+ 8              si f[X] + a_j < f[Y]:  f[Y] \ms{\leftarrow} f[X] + a_j;  padre[Y] \ms{\leftarrow} (X, j)
+ 9  devolver f[Rm], padre
+
+V2-EXACTO(t, c, d, S, a, B_c)
+10  (a*, padre) \ms{\leftarrow} COBERTURA-MIN-COSTO(S, a, N, r)
+11  si a* = \ms{\infty} o a* > B_c:  devolver «infactible»
+12  C* \ms{\leftarrow} \ms{\emptyset};  Y \ms{\leftarrow} Rm
+13  mientras Y \ms{\neq} 0:  (X, j) \ms{\leftarrow} padre[Y];  agregar j a C*;  Y \ms{\leftarrow} X
+14  DP \ms{\leftarrow} DP-CADENA(c, d, B_c \ms{-} a*)              (sección \ref{s:16.3})
+15  A* \ms{\leftarrow} RECUPERAR-ETAPAS(DP, c, B_c \ms{-} a*)      (sección \ref{s:16.4})
+16  devolver (A*, C*)
+\end{alltt}
+}
+
+\textbf{Corrección de la línea 8.} $f[X]$ es el menor costo de una sucesión de candidatos cuya unión es exactamente $X$. Por eso $f[Rm] = a^{*}$: toda cobertura da una sucesión con unión $R$, y toda sucesión con unión $R$ da una cobertura con sus índices sin repetir, de costo menor o igual porque $a \ge  0$.
+
+Recorrer $X$ en orden creciente basta. Si $Y = X$ OR $P_{j}$, entonces $Y \ge  X$ como entero. Cuando $Y = X$, la mejora $f[X] + a_{j} < f[X]$ es imposible. Así, $f[X]$ ya es definitivo cuando la línea 4 llega a $X$.
+
+En la línea 13, padre[Y] $=$ ($X$, $j$) siempre tiene $X \subsetneq $ Y, así que el ciclo da a lo sumo $r$ vueltas.
+
+\textbf{Deducción de $T$.} Se usa el modelo [S6]: un ciclo de $k$ vueltas cuesta $3k + 2$. Hay dos cantidades nuevas:
+
+\begin{itemize}
+\item \textbf{$\alpha $} es el número de máscaras alcanzables, las $X$ con $f[X] < \infty $ en la línea 5. Cumple $1 \le  \alpha  \le  2^{r}$, porque $X = 0$ siempre lo es.
+\item \textbf{$V$} es el número de mejoras de la línea 8. Cumple $V \le  \alpha N$.
+\end{itemize}
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.086\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.491\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.281\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.136\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Línea} & \textbf{Costo por ejecución} & \textbf{Ejecuciones} & \textbf{Total} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & control de $N$ y de $|S_{j}|$ vueltas, 1 la asignación, 4 el cuerpo & 1 & $7\sigma  + 6N + 2$ \\
+2 & 3 & 1 & 3 \\
+3 & control de $2^{r}$ vueltas, 1 la asignación, más 1 & 1 & $4\cdot 2^{r} + 3$ \\
+4 & control de $2^{r}$ vueltas & 1 & $3\cdot 2^{r} + 2$ \\
+5 & 2 & $2^{r}$ & $2\cdot 2^{r}$ \\
+6 & control de $N$ vueltas & $\alpha $ & $\alpha (3N + 2)$ \\
+7 & 3 & $\alpha N$ & $3\alpha N$ \\
+8 & 5 la prueba, 4 la actualización & $\alpha N$ pruebas, $V$ actualizaciones & $5\alpha N + 4V$ \\
+9 & 1 & 1 & 1 \\
+\end{longtable}
+}
+
+Al sumar la columna:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+T_{cob} = 9 \cdot 2^r + 7\sigma + 6N + 11\alpha N + 2\alpha + 4V + 11
+$}
+\]
+
+Con $1 \le  \alpha  \le  2^{r}$ y $0 \le  V \le  \alpha N$:
+
+\begin{itemize}
+\item $T_{\mathrm{cob}} = \Theta (2^{r} + \sigma  + \alpha N)$;
+\item como $\sigma  \le  N\cdot r \le  N\cdot 2^{r}$, en el peor caso $T_{\mathrm{cob}} = \Theta (N\cdot 2^{r})$.
+\end{itemize}
+
+El peor caso se alcanza cuando todas las máscaras son alcanzables, por ejemplo si están los $r$ unitarios. Entonces $\alpha  = 2^{r}$.
+
+\textbf{Resto del algoritmo.}
+
+\begin{itemize}
+\item \textbf{Línea 13.} $O(r)$.
+\item \textbf{Línea 14.} Con B' $= B_{c} - a^{*}$, la sección \ref{s:16.5} da $T_{\mathrm{DP}} =$ 9nB' $+ 14n +$ 5B' $+ 10 + 9M + 2U = \Theta (n\cdot (B' + 1))$.
+\item \textbf{Línea 15.} $\Theta (n)$.
+\end{itemize}
+
+En total:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\begin{gathered}
+T_{V2} = \Theta\big(2^r + \sigma + \alpha N + n\,(B_c - a^* + 1)\big), \\
+\text{peor caso: } \Theta\big(N \cdot 2^r + n \cdot B_c\big)
+\end{gathered}
+$}
+\]
+
+\begin{itemize}
+\item \textbf{Memoria.} $\Theta (2^{r})$ para $f$ y padre, más $\Theta (n\cdot B')$ para la tabla de P1, o $\Theta (B')$ con la versión 1D si no se recuperan las etapas.
+\item \textbf{Por qué este orden.} Es exponencial en $r$ y pseudo-polinomial en $B_{c}$. Por \ref{s:27.2}, no se puede quitar a la vez el factor exponencial y la dependencia del valor de $B_{c}$, salvo que $P =$ NP.
+\item \textbf{Si $N$ es pequeño y $r$ grande.} Se puede reemplazar la primera fase por recorrer los $2^{N}$ subconjuntos de candidatos, en $\Theta (N\cdot 2^{N})$ con máscaras [S8] si cada subconjunto se revisa desde cero; la implementación de la sección \ref{s:v1exacto} cuesta $\Theta (\sigma  + 2^{N})$.
+\end{itemize}
+
+\subsection{V3: ruta más larga y etapas críticas}\label{s:28}
+
+La sección \ref{s:9} planteó V3 con el rombo. Aquí se precisa la formalización, se da el algoritmo que evalúa $L(A)$ en $O(n + m)$ y se prueba que acelerar una etapa que no está en ninguna ruta crítica no reduce la duración. El algoritmo exacto está en la sección \ref{s:29.2} y la heurística en la sección \ref{s:29.3}.
+
+El peso $\theta _{A}(i)$ de esta sección es el de la sección \ref{s:9}: la duración de la etapa $i$ dado A [D13].
+
+\label{s:28.2}
+
+\textbf{Idea.} $\mathrm{fin}[v]$ es el mayor peso de un camino que termina en $v$, es decir, el instante en que termina $v$. Cumple $\mathrm{fin}[v] = \theta _{A}(v) + \text{máx}\{\mathrm{fin}[u]$ : (u, $v$) $\in  E\}$, con $\text{máx} \emptyset  = 0$. Si los vértices se procesan en orden topológico, cada $\mathrm{fin}[u]$ ya es definitivo cuando se usa.
+
+El orden se obtiene con el algoritmo de Kahn: se sacan repetidamente los vértices sin predecesoras pendientes. Kahn, A. $B$. (1962), «Topological sorting of large networks», \emph{Communications of the ACM} 5(11).
+
+{\footnotesize
+\begin{alltt}
+RUTA-MÁS-LARGA(n, E, t, d, enA)          enA[v] = verdadero si v \ms{\in} A
+ 1  para v \ms{\leftarrow} 1 hasta n:  grado[v] \ms{\leftarrow} 0;  Adj[v] \ms{\leftarrow} lista vacía
+ 2  para cada (u, v) en E:  agregar v a Adj[u];  grado[v] \ms{\leftarrow} grado[v] + 1
+ 3  para v \ms{\leftarrow} 1 hasta n:  \ms{\theta}[v] \ms{\leftarrow} t_v \ms{-} d_v\ms{\cdot}[enA[v]]
+ 4  Q \ms{\leftarrow} cola vacía;  para v \ms{\leftarrow} 1 hasta n:  si grado[v] = 0:  encolar v en Q
+ 5  orden \ms{\leftarrow} lista vacía
+ 6  mientras Q no esté vacía
+ 7      u \ms{\leftarrow} desencolar Q;  agregar u a orden
+ 8      para cada v en Adj[u]
+ 9          grado[v] \ms{\leftarrow} grado[v] \ms{-} 1
+10          si grado[v] = 0:  encolar v en Q
+11  si |orden| < n:  devolver «G tiene un ciclo»
+12  para v \ms{\leftarrow} 1 hasta n:  fin[v] \ms{\leftarrow} \ms{\theta}[v];  pred[v] \ms{\leftarrow} 0
+13  para cada u en orden, en ese orden
+14      para cada v en Adj[u]
+15          si fin[u] + \ms{\theta}[v] > fin[v]:  fin[v] \ms{\leftarrow} fin[u] + \ms{\theta}[v];  pred[v] \ms{\leftarrow} u
+16  L \ms{\leftarrow} máx\{fin[v] : v \ms{\in} V\}
+17  devolver L, fin, pred
+\end{alltt}
+}
+
+Un camino crítico se reconstruye siguiendo pred desde el vértice que da el máximo en la línea 16, en $O(n)$.
+
+\textbf{Corrección del orden (líneas 4–11).}
+
+\begin{itemize}
+\item \textbf{Invariante.} grado[v] es el número de predecesoras de $v$ que todavía no están en orden. $v$ entra en $Q$ exactamente cuando ese número llega a 0, así que toda arista (u, $v$) cumple que u aparece antes que $v$ en orden.
+\item \textbf{Si $G$ es acíclico, salen los $n$ vértices.} Supongamos que al terminar queda un conjunto no vacío $S$ fuera de orden. Cada $v \in  S$ tiene grado[v] $\ge  1$, así que tiene una predecesora en $S$. Retrocediendo de predecesora en predecesora dentro de $S$, que es finito, se repite un vértice: eso es un ciclo, una contradicción.
+\item \textbf{Si $G$ tiene un ciclo, la línea 11 lo detecta.} Ningún vértice del ciclo puede ser el primero en salir, porque su predecesora en el ciclo no habría salido antes. Entonces $|\mathrm{orden}| < n$.
+\end{itemize}
+
+\textbf{Corrección de fin (líneas 12–15).}
+
+\begin{itemize}
+\item \textbf{Afirmación.} Cuando la línea 13 toma u, $\mathrm{fin}[u] = \theta (u) + \text{máx}\{\mathrm{fin}[x]$ : ($x$, u) $\in  E\}$, que es el mayor peso de un camino que termina en u.
+\item \textbf{Prueba}, por inducción sobre la posición de u en orden. Toda predecesora $x$ de u aparece antes, así que su $\mathrm{fin}[x]$ ya era definitivo cuando la línea 15 relajó la arista ($x$, u). Después de todas esas relajaciones, $\mathrm{fin}[u]$ es el máximo de $\theta (u)$ y de los $\mathrm{fin}[x] + \theta (u)$.
+\item \textbf{Por qué ese valor es el mayor camino que termina en u.} Un camino que termina en u es $\langle u\rangle $ solo, o un camino que termina en una predecesora $x$ seguido de u.
+\item \textbf{Conclusión.} Por lo tanto $L = \text{máx}_{v} \mathrm{fin}[v] = L(A)$.
+\end{itemize}
+
+\textbf{Deducción de $T(n, m)$.} Se usa el modelo [S6]: un ciclo de $k$ vueltas cuesta $3k + 2$. Hay que tener en cuenta lo siguiente:
+
+\begin{itemize}
+\item En el caso acíclico, cada vértice entra y sale de $Q$ una vez.
+\item Recorrer $\mathrm{Adj}[u]$ cuesta $3\cdot \mathrm{deg}^{+}(u) + 2$. Al sumar sobre todos los vértices da $\Sigma _{u}$ ($3\cdot \mathrm{deg}^{+}(u) + 2$) $= 3m + 2n$.
+\item $s$ es el número de vértices sin predecesoras.
+\item $U$ es el número de mejoras en la línea 15, con $U \le  m$.
+\item $X$ es el número de veces que cambia el máximo en la línea 16, con $X \le  n$.
+\end{itemize}
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.087\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.503\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.277\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.128\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Línea} & \textbf{Costo por ejecución} & \textbf{Suma sobre la entrada} & \textbf{Total} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & control $+ 2$ asignaciones & $n$ vueltas & $5n + 2$ \\
+2 & control $+ 1$ agregar $+ 2$ el incremento & $m$ vueltas & $6m + 2$ \\
+3 & control $+ 6$ (dos accesos, prueba, producto, resta, asignación) & $n$ vueltas & $9n + 2$ \\
+4 & $1 +$ control $+ 2$ la prueba $+ 1$ encolar & $n$ pruebas, $s$ encolados & $5n + s + 3$ \\
+5 & 1 & 1 & 1 \\
+6 & 1 la condición & $n + 1$ & $n + 1$ \\
+7 & 2 & $n$ & $2n$ \\
+8 & control de $\mathrm{deg}^{+}(u)$ vueltas & $\Sigma _{u}$ ($3\cdot \mathrm{deg}^{+}(u) + 2$) & $3m + 2n$ \\
+9 & 2 & $\Sigma _{u} \mathrm{deg}^{+}(u) = m$ & $2m$ \\
+10 & 2 la prueba $+ 1$ encolar & $m$ pruebas, $n - s$ encolados & $2m + n - s$ \\
+11 & 2 & 1 & 2 \\
+12 & control $+ 2$ asignaciones & $n$ vueltas & $5n + 2$ \\
+13 & control & $n$ vueltas & $3n + 2$ \\
+14 & control de $\mathrm{deg}^{+}(u)$ vueltas & $\Sigma _{u}$ ($3\cdot \mathrm{deg}^{+}(u) + 2$) & $3m + 2n$ \\
+15 & 5 la prueba, 2 la actualización & $m$ pruebas, $U$ actualizaciones & $5m + 2U$ \\
+16 & $1 +$ control $+ 2$ la prueba $+ 1$ la actualización & $n$ pruebas, $X$ actualizaciones & $5n + 3 + X$ \\
+17 & 1 & 1 & 1 \\
+\end{longtable}
+}
+
+Al sumar la columna, los términos en $s$ se cancelan entre las líneas 4 y 10:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+T(n, m) = 40n + 21m + 2U + X + 21, \qquad 0 \le U \le m, \quad 0 \le X \le n
+$}
+\]
+
+Entonces:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+40n + 21m + 21 \;\le\; T(n, m) \;\le\; 41n + 23m + 21 \quad\Longrightarrow\quad T(n, m) = \Theta(n + m)
+$}
+\]
+
+Las constantes dependen de cómo se cuente cada línea en [S6]; la forma $40n + 21m$ no. Las dos cotas son lineales en $n + m$, así que $T = O(n + m)$ y también $\Omega (n + m)$, porque hay que leer toda la entrada. No hay distinción entre mejor y peor caso fuera de las constantes.
+
+\textbf{Con un ciclo.} Si $G$ tiene un ciclo, el algoritmo termina en la línea 11. Los totales de las líneas 6 a 10 se cumplen con n' $= |\mathrm{orden}| < n$ y m' $\le  m$, así que también cuesta $O(n + m)$.
+
+\textbf{Memoria.} $\Theta (n + m)$, para las listas de adyacencia y los arreglos grado, $\theta $, fin y pred.
+
+\textbf{Etapas críticas en $O(n + m)$.} Una segunda pasada en orden inverso calcula $\mathrm{ini}[v]$, el mayor peso de un camino que empieza en $v$:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\begin{gathered}
+\text{ini}[v] = \theta(v) + \max\{\text{ini}[x] : (v, x) \in E\}, \\
+\text{holgura}(v) = L - \big(\text{fin}[v] + \text{ini}[v] - \theta(v)\big)
+\end{gathered}
+$}
+\]
+
+\textbf{Afirmación.} $\mathrm{fin}[v] + \mathrm{ini}[v] - \theta (v)$ es el mayor peso de un camino que pasa por $v$.
+
+\textbf{Prueba.}
+
+\begin{itemize}
+\item Cualquier camino que pasa por $v$ se parte en dos: el tramo que termina en $v$ y el tramo que empieza en $v$. $v$ está en los dos, y por eso se resta $\theta (v)$.
+\item Al revés, la concatenación de un camino que termina en $v$ con uno que empieza en $v$ es un camino. Si repitiera un vértice, habría un ciclo.
+\end{itemize}
+
+Por lo tanto \textbf{$v$ es crítica si y solo si holgura(v) $= 0$}, y siempre holgura(v) $\ge  0$. La pasada cuesta lo mismo que las líneas 12–16, así que el total sigue siendo $\Theta (n + m)$.
+
+\textbf{El rombo de \ref{s:9.1} con $A = \emptyset $.} $\theta  =$ (2, 10, 9, 2).
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}lrrrr@{}}
+\toprule
+ & \textbf{Etapa 1} & \textbf{Etapa 2} & \textbf{Etapa 3} & \textbf{Etapa 4} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+fin & 2 & 12 & 11 & 14 \\
+ini & 14 & 12 & 11 & 2 \\
+holgura & 0 & 0 & 1 & 0 \\
+\end{longtable}
+}
+
+$L = 14$. La etapa 3 no es crítica, con holgura 1.
+
+\textbf{Referencia.} Cormen, Leiserson, Rivest y Stein (2009, \emph{Introduction to Algorithms}, 3.\textordfeminine{} ed., MIT Press) tratan el orden topológico y los caminos en DAG, donde mencionan la ruta crítica de un diagrama PERT.
+
+\subsection{V3: acelerar fuera de toda ruta crítica no reduce la duración}\label{s:28.3}
+
+\textbf{Lema 1 (monotonía).} Si $A \subseteq $ A', entonces $L(A') \le  L(A)$.
+
+\textbf{Prueba.} Para cada etapa, $\theta _{A'}(i) \le  \theta _{A}(i)$, porque $d_{i} \ge  0$. Entonces $\theta _{A'}(P) \le  \theta _{A}(P)$ para todo camino $P$, y lo mismo vale para el máximo. $\blacksquare $
+
+\textbf{Teorema.} Sea $Y \subseteq  V$ un conjunto de etapas, ninguna de ellas crítica para A. Entonces $L(A \cup  Y) = L(A)$. En particular, con $Y = \{i\}$: acelerar una sola etapa que no está en ninguna ruta crítica no reduce la duración.
+
+\textbf{Prueba.}
+
+\begin{enumerate}
+\item \textbf{Hay una ruta crítica.} $\mathcal{P}(G)$ es finito y no vacío, porque $n \ge  1$ (sección \ref{s:9}). Entonces existe $P^{*}$ con $\theta _{A}(P^{*}) = L(A)$.
+\item \textbf{$P^{*}$ no toca Y.} Si alguna $i \in  Y$ estuviera en $P^{*}$, $i$ sería crítica para A, contra la hipótesis.
+\item \textbf{El peso de $P^{*}$ no cambia.} Para $v \notin $ Y, $\theta _{A\cup Y}(v) = \theta _{A}(v)$, porque $v \in  A \cup  Y$ si y solo si $v \in  A$. Como $P^{*}$ no tiene vértices de Y, $\theta _{A\cup Y}(P^{*}) = \theta _{A}(P^{*}) = L(A)$.
+\item \textbf{Cota inferior.} $L(A \cup  Y) \ge  \theta _{A\cup Y}(P^{*}) = L(A)$, porque $L$ es un máximo sobre todos los caminos.
+\item \textbf{Cota superior.} $L(A \cup  Y) \le  L(A)$, por el Lema 1.
+\end{enumerate}
+
+Los pasos 4 y 5 dan la igualdad. $\blacksquare $
+
+\textbf{Lo que el teorema no dice.}
+
+\begin{itemize}
+\item \textbf{No dice que esas etapas sean inútiles.} La criticidad depende de A. En el rombo, la etapa 3 no es crítica para $A = \emptyset $, y acelerarla sola deja $L = 14$. Pero después de acelerar la etapa 2, la etapa 3 pasa a ser crítica, y $\{2, 3\}$ da $L = 10$ frente a 13 con $\{2\}$. Por eso el teorema justifica no acelerar una etapa no crítica \textbf{por sí sola}, pero no descartarla de antemano en una búsqueda.
+\item \textbf{El recíproco es falso.} Acelerar una etapa crítica tampoco garantiza reducir $L$. Si hay dos rutas críticas y la etapa está solo en una, la otra mantiene $L$.
+\item \textbf{La reducción de una etapa crítica está acotada.} Vale $L(A) - d_{i} \le  L(A \cup  \{i\}) \le  L(A)$: cada camino pierde a lo sumo $d_{i}$. En el rombo, la etapa 2 reduce 1 y no $d_{2} = 4$.
+\end{itemize}
+
+\subsection{V3: enumeración de subconjuntos}\label{s:29}
+
+La sección \ref{s:28} resolvió cómo evaluar un conjunto A dado. Aquí se decide qué acelerar, primero de forma exacta y después con la heurística del PDF 4.4 (sección \ref{s:29.3}). El problema es fuertemente NP-difícil (De et al., 1997; sección \ref{s:14}).
+
+\label{s:29.2}
+
+{\footnotesize
+\begin{alltt}
+EXACTO-DAG(n, E, t, c, d, B)
+ 1  mejorL \ms{\leftarrow} \ms{\infty};  sol \ms{\leftarrow} 0
+ 2  ult \ms{\leftarrow} 2^n \ms{-} 1
+ 3  para mask \ms{\leftarrow} 0 hasta ult
+ 4      costo \ms{\leftarrow} 0
+ 5      para i \ms{\leftarrow} 1 hasta n
+ 6          si el bit i de mask es 1
+ 7              enA[i] \ms{\leftarrow} verdadero;  costo \ms{\leftarrow} costo + c[i]
+ 8          si no
+ 9              enA[i] \ms{\leftarrow} falso
+10      si costo \ms{\le} B
+11          (L, fin, pred) \ms{\leftarrow} RUTA-MÁS-LARGA(n, E, t, d, enA)      (\ref{s:28.2})
+12          si L < mejorL
+13              mejorL \ms{\leftarrow} L;  sol \ms{\leftarrow} mask
+14  devolver (mejorL, \{i : el bit i de sol es 1\})
+\end{alltt}
+}
+
+\textbf{Prueba de corrección.}
+
+\begin{enumerate}
+\item Las máscaras 0 \ldots{} $2^{n} - 1$ están en biyección con los subconjuntos de $V$: el bit $i$ dice si $i \in  A$.
+\item Para cada máscara, las líneas 4–9 dejan en enA el conjunto A y en costo la suma de sus $c_{i}$.
+\item La línea 11 devuelve $L(A)$ (\ref{s:28.2}).
+\item Invariante: antes de cada vuelta de la línea 3, mejorL es el menor $L(A)$ entre las máscaras factibles ya revisadas ($\infty $ si no hay ninguna), y sol es una que lo alcanza. Las líneas 10–13 lo conservan.
+\item La máscara 0 es $A = \emptyset $, factible porque $B \ge  0$. Así que al terminar mejorL es finito, y por el punto 1 es el mínimo de $L(A)$ sobre todos los A factibles. $\blacksquare $
+\end{enumerate}
+
+\textbf{Deducción de $T$.} Modelo [S6]. Sea $\mathcal{F}$ la familia de subconjuntos factibles y $F = |\mathcal{F}|$, con $1 \le  F \le  2^{n}$. $T_{R}(A) = 40n + 21m + 2U_{A} + X_{A} + 21$ es el costo de RUTA-MÁS-LARGA (\ref{s:28.2}), con $0 \le  U_{A} \le  m$ y $0 \le  X_{A} \le  n$. $W \le  F$ es el número de veces que se ejecuta la línea 13.
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}rll@{}}
+\toprule
+\textbf{Línea} & \textbf{Costo por ejecución} & \textbf{Ejecuciones} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1, 2 & 2 y 3 & 1 \\
+3 & control: $3\cdot 2^{n} + 2$ en total & — \\
+4 & 1 & una por máscara \\
+5 & control: $3n + 2$ & una por máscara \\
+6 & 4 (restar, desplazar, AND, comparar) & una por par (A, $i$) \\
+7 & 4 & una por par (A, $i$) con $i \in  A$ \\
+9 & 1 & una por par (A, $i$) con $i \notin $ A \\
+10 & 1 & una por máscara \\
+11, 12 & $T_{R}(A) + 1$ y 1 & una por $A \in  \mathcal{F}$ \\
+13 & 2 & $W$ \\
+14 & $c_{14}$, con $7n + 2 \le  c_{14} \le  8n + 2$ & 1 \\
+\end{longtable}
+}
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+T = 7 + \sum_{A \subseteq V}\Big(3n+7+\sum_{i=1}^{n}\big(4+4[i\in A]+[i\notin A]\big)\Big) + \sum_{A\in\mathcal F}\big(T_R(A)+2\big) + 2W + c_{14}
+$}
+\]
+
+La suma interior vale $\Sigma _{i}$ ($5 + 3\cdot [i \in  A]$) $= 5n + 3|A|$. Además, agrupando los subconjuntos por su tamaño $k$:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\begin{gathered}
+\sum_{A\subseteq V}|A| = \sum_{k=0}^{n} k\binom{n}{k} = n\,2^{n-1} \\
+\qquad\Longrightarrow\qquad \\
+\sum_{A\subseteq V}(8n+7+3|A|) = \Big(\tfrac{19}{2}n+7\Big)2^n
+\end{gathered}
+$}
+\]
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+T = \Big(\tfrac{19}{2}n+7\Big)2^n + F(40n+21m+23) + \sum_{A\in\mathcal F}(2U_A+X_A) + 2W + 7 + c_{14}
+$}
+\]
+
+Con $0 \le  2U_{A} + X_{A} \le  2m + n$ y $0 \le  W \le  F$:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\Big(\tfrac{19}{2}n+7\Big)2^n + F(40n+21m+23) \;\le\; T \;\le\; \Big(\tfrac{19}{2}n+7\Big)2^n + F(41n+23m+25) + 8n+9
+$}
+\]
+
+Por lo tanto \textbf{$T = \Theta (n\cdot 2^{n} + F\cdot (n + m))$}.
+
+\begin{itemize}
+\item Como $F \le  2^{n}$, en toda instancia $T = O(2^{n}\cdot (n + m))$.
+\item \textbf{Peor caso} ($B \ge  \Sigma c_{i}$, así que $F = 2^{n}$): \textbf{$T = \Theta (2^{n}\cdot (n + m))$}.
+\item Si $m = O(n)$, como en los DAG con $m = 2n$, $n\cdot 2^{n}$ ya es $\Theta (2^{n}\cdot (n + m))$, así que la cota es ajustada para cualquier $B$.
+\item No es $\Theta (2^{n}\cdot (n + m))$ en toda instancia. Con $B = 0$, costos positivos y $m = \Theta (n^{2})$, $F = 1$ y $T = \Theta (n\cdot 2^{n} + n^{2}) = \Theta (n\cdot 2^{n})$, menor que $2^{n}\cdot n^{2}$.
+\item Memoria: $\Theta (n + m)$.
+\end{itemize}
+
+\textbf{En el DAG base:} $F = 70$ 195 de $2^{20} = 1$ 048 576 (6,7 \%). El óptimo es $L = 184$ con $\{1, 4, 5, 6, 8, 20\}$, de costo 72.
+
+\textbf{Comprobación.} En 200 DAG aleatorios con $n \le  8$, el óptimo coincidió con el que se obtiene enumerando todos los caminos en cada subconjunto factible. La forma cerrada de $T$, sin $c_{14}$, coincidió con un conteo instrumentado en 300 DAG, que está en \code{pruebas\_\allowbreak{}ruta.py} (clase \code{PruebasSeccion29}).

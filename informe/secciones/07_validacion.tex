@@ -1,0 +1,1694 @@
+\section{Validación experimental}\label{s:sec:validacion}
+
+Las secciones \ref{s:7.tiempos} a \ref{s:33} siguen, en lo posible, el mismo orden: método, resultados, contraste con $T$ y qué se concluye y qué no. La metodología común está en la sección \ref{s:7.metodo}.
+
+\subsection{Metodología}\label{s:7.metodo}
+
+\subsubsection{Generadores de instancias sintéticas}\label{s:23}
+
+Los generadores están en \code{generadores\_\allowbreak{}ruta.py}. Con la misma semilla producen siempre la misma instancia, como pide [D8]. Los valores por defecto salen del JSON del proyecto, así que una instancia generada se parece a la real. Hay tres generadores adversarios, uno por cada voraz estudiado.
+
+\subsubsection{P1: \code{generar\_cadena}}\label{s:23.1}
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.214\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.187\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.594\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Parámetro} & \textbf{Por defecto} & \textbf{Qué controla} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\code{n} & — & Número de etapas. Fija el costo de los algoritmos exactos: $\Theta (n\cdot 2^{n})$ la fuerza bruta y $\Theta (n\cdot B)$ la DP \\
+\code{semilla} & — & Un entero da siempre la misma instancia. Un \code{random.Random} se usa tal cual, para generar muchas instancias con una sola semilla inicial \\
+\code{rango\_\allowbreak{}t} & (16, 35) & Duraciones $t_{i}$, uniformes en el rango. Cambian $T_{0}$ y la duración, pero no qué etapas conviene acelerar: esa decisión solo depende de $c$, $d$ y $B$ \\
+\code{rango\_\allowbreak{}c} & (5, 17) & Costos $c_{i}$, uniformes en el rango. Con un mínimo de 0 aparecen etapas gratis, que la heurística de la sección \ref{s:22} pone primero \\
+\code{rango\_\allowbreak{}proporcion\_\allowbreak{}d} & (0,2; 0,4) & $d_{i}$ es un entero entre $\lceil p_{\mathrm{min}}\cdot t_{i}\rceil $ y $\lfloor p_{\mathrm{max}}\cdot t_{i}\rfloor $. Como se exige $p_{\mathrm{max}} \le  1$, siempre $d_{i} \le  t_{i}$ [S1] \\
+\code{fraccion\_\allowbreak{}B} & 0,32 & $B = \lfloor \text{fracción}\cdot \Sigma c_{i}\rfloor $. Con 0 solo caben etapas de costo 0; con 1 caben todas y el problema es trivial. También escala el costo de la DP, porque $\Theta (n\cdot B)$ crece con $B$ \\
+correlacion & \textquotedbl{}independiente\textquotedbl{} & [D15] «independiente»: $d_{i}$ según \code{rango\_\allowbreak{}proporcion\_\allowbreak{}d}, sin relación con $c_{i}$. «correlada»: $d_{i} = \min (t_{i}, \mathrm{redondeo}(\rho _{i}\cdot c_{i}))$ con $\rho _{i}$ uniforme en [0,67; 0,80]; no usa \code{rango\_\allowbreak{}proporcion\_\allowbreak{}d} \\
+\end{longtable}
+}
+
+En el JSON, $t_{i}$ va de 16 a 35, $c_{i}$ de 5 a 17, $d_{i}/t_{i}$ de 0,235 a 0,40, y $B = 72 = 0{,}32\cdot 224$.
+
+\textbf{Correlación entre $c_{i}$ y $d_{i}$ [D15].} En el modo por defecto, $c_{i}$ y $d_{i}$ se generan por separado. El JSON no es así: en sus 20 etapas $d_{i}/c_{i}$ está entre 2/3 y 0,80. El modo «correlada» imita eso.
+
+\begin{itemize}
+\item Verificación sobre el JSON: las 20 etapas cumplen $\mathrm{redondeo}(0{,}67\cdot c_{i}) \le  d_{i} \le  \mathrm{redondeo}(0{,}80\cdot c_{i})$. Dos de ellas, ($c_{i}$, $d_{i}$) $=$ (9, 6) y (6, 4), tienen $d_{i}/c_{i} =$ 2/3, un poco menor que 0,67; salen de redondear.
+\item Por el mismo redondeo, en las instancias generadas $d_{i}/c_{i}$ queda entre 0,60 y 0,857, no exactamente en [0,67; 0,80] (2000 instancias con $n = 20$).
+\item En este modo $d_{i}/t_{i}$ ya no queda entre 0,2 y 0,4: va de 0,09 a 0,875, porque $t_{i}$ se sigue sorteando aparte.
+\item El JSON también tiene $t_{i}$ correlacionado con $c_{i}$ (coeficiente 0,96). El generador no lo reproduce en ningún modo.
+\end{itemize}
+
+\subsubsection{P2: \code{generar\_cobertura}}\label{s:23.2}
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.140\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.205\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.650\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Parámetro} & \textbf{Por defecto} & \textbf{Qué controla} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\code{n} & — & Número de interacciones ($N$ en este documento). La fuerza bruta es exponencial en $N$, así que para tener OPT exacto conviene $N \le  20$ \\
+\code{r} & — & Número de categorías. Acota el tamaño del óptimo y del voraz, $k \le  \text{mín}(N, r)$, y las cotas $H(\Delta ) \le  H(r)$ \\
+\code{p} & — (JSON $\approx  0{,}23$) & Probabilidad de que una interacción cubra una categoría, independiente para cada par. El tamaño esperado de $S_{j}$ antes de reparar es $p\cdot r$. Con $p$ alto el óptimo es pequeño y el voraz casi siempre acierta; con $p$ bajo la instancia la arma sobre todo la reparación \\
+\code{semilla} & — & Igual que en P1 \\
+\end{longtable}
+}
+
+\textbf{Garantía de factibilidad.} Después del sorteo, cada categoría que ninguna interacción cubre se agrega a una interacción elegida al azar. Así, la unión siempre es $R$, y se cumple la precondición del PDF 4.3.
+
+\textbf{Cuánto cambia la distribución.} Una categoría necesita reparación con probabilidad ($1 - p)^{N}$, porque ninguna de las $N$ interacciones la cubrió. Con $N = 10$ y $p = 0{,}23$ eso es 7,3 \%, y en 2000 instancias se reparó el 7,1 \%. Si $p$ es bajo o $N$ es pequeño, conviene informar cuántas reparaciones hubo, porque las instancias dejan de ser independientes.
+
+El código está en la sección \ref{s:code:gen}.
+
+Ejemplo: \code{generar\_\allowbreak{}cadena(6, 2026)} da $t =$ (19, 23, 33, 34, 31, 30), $c =$ (10, 14, 11, 13, 17, 8), $d =$ (4, 9, 13, 13, 11, 6) y $B = \lfloor 0{,}32\cdot 73\rfloor  = 23$.
+
+Con correlacion $=$ \textquotedbl{}correlada\textquotedbl{}, \code{generar\_\allowbreak{}cadena}(6, 2026) da $t =$ (19, 32, 19, 35, 34, 31), $c =$ (10, 15, 8, 13, 13, 17), $d =$ (7, 12, 6, 9, 10, 13) y $B = 24$.
+
+\subsubsection{Instancias adversarias}\label{s:23.3}
+
+No tienen semilla: cada una está construida para que un voraz quede lejos del óptimo, y su resultado se conoce de antemano.
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.260\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.127\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.160\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.334\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.113\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Función} & \textbf{Problema} & \textbf{Tamaño} & \textbf{Resultado conocido} & \textbf{Sección} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\code{adversaria\_\allowbreak{}cobertura(k)} & P2 & $N = k + 2$, $r = 2^{k+1} - 2$ & El voraz usa $k$ y el óptimo 2 & \ref{s:21.4} \\
+\code{adversaria\_\allowbreak{}razon(M)} & P1 & $n = 2$, $B = M$ & La razón sola da 2; la heurística completa y el óptimo dan $M$ & \ref{s:22.4} \\
+\code{adversaria\_\allowbreak{}mitad(M)} & P1 & $n = 3$, $B = 2M$ & La heurística da $M + 2$ y el óptimo $2M$. En duración, $M + 3$ frente a 5 & \ref{s:22.3} y \ref{s:22.5} \\
+\end{longtable}
+}
+
+En las dos de P1, $t_{i} = d_{i} + 1$, para cumplir $d_{i} \le  t_{i}$ y poder medir también la duración.
+
+\subsubsection{DAG base y generador de V3}\label{s:29.1}
+
+\textbf{Instancia base.} Las 20 etapas del JSON conservan sus $t_{i}$, $c_{i}$ y $d_{i}$, y $B = 72$. Se reparten, en orden, en capas de anchos (1, 3, 3, 3, 3, 3, 3, 1). Hay $m = 40 = 2n$ aristas, todas entre capas consecutivas. Toda etapa tiene predecesora salvo la de la primera capa, y sucesora salvo la de la última.
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.119\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.174\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.702\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Capa} & \textbf{Etapas} & \textbf{Aristas que entran} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & 1 & ninguna \\
+2 & 2, 3, 4 & (1,2), (1,3), (1,4) \\
+3 & 5, 6, 7 & (2,5), (3,5), (3,7), (4,5), (4,6), (4,7) \\
+4 & 8, 9, 10 & (5,9), (5,10), (6,8), (6,10), (7,9), (7,10) \\
+5 & 11, 12, 13 & (8,11), (8,12), (8,13), (9,11), (9,12), (9,13), (10,12), (10,13) \\
+6 & 14, 15, 16 & (11,14), (11,16), (12,14), (12,15), (12,16), (13,15), (13,16) \\
+7 & 17, 18, 19 & (14,18), (14,19), (15,17), (15,18), (15,19), (16,17), (16,18) \\
+8 & 20 & (17,20), (18,20), (19,20) \\
+\end{longtable}
+}
+
+\textbf{Cómo se eligen las aristas} (\code{aristas\_\allowbreak{}por\_\allowbreak{}capas}, semilla 2026). Entre cada par de capas consecutivas, cada etapa de la segunda recibe una predecesora al azar. Después, cada etapa de la primera que siga sin sucesora recibe una. Al final se completan las $m$ aristas al azar entre las que faltan. El grafo es acíclico porque toda arista va de una capa a la siguiente.
+
+\textbf{Rutas casi críticas.} Hay 168 caminos de la etapa 1 a la 20. Con $A = \emptyset $, los tres más largos son:
+
+\begin{itemize}
+\item 225: $\langle 1, 4, 6, 8, 11, 16, 18, 20\rangle $;
+\item 223: $\langle 1, 4, 6, 8, 13, 16, 18, 20\rangle $;
+\item 223: $\langle 1, 4, 6, 8, 13, 15, 19, 20\rangle $.
+\end{itemize}
+
+La diferencia es $2 \le  3$, así que se cumple la condición. La semilla 2026 la cumplió sin probar otras. Además $L(\emptyset ) = 225$ y $L(V) = 147$. Como $\text{mín} c_{i} = 5 \le  B = 72 < \Sigma c_{i} = 224$, hay etapas que se pueden acelerar y no se pueden acelerar todas. El archivo \code{dag\_\allowbreak{}v3\_\allowbreak{}base.json} guarda las capas y las aristas.
+
+\textbf{Generador \code{generar\_\allowbreak{}dag}($n$, $m$, semilla).}
+
+\begin{itemize}
+\item $t$, $c$, $d$ y $B$ salen de \code{generar\_\allowbreak{}cadena} [D8], con $B = \lfloor 0{,}32\cdot \Sigma c_{i}\rfloor $.
+\item La primera y la última capa tienen una etapa. Las demás se reparten lo más parejo posible, con a lo sumo $w$ por capa y el menor $w \ge  3$ para el que caben $m$ aristas. Resulta $w = 3$ con $m = 2n$ y $w = 4$ con $m = 3n$ en los tamaños medidos.
+\item Las etapas se reparten en las capas en orden barajado, así que el índice no es un orden topológico.
+\item Con $m = 2n$ hacen falta al menos 9 etapas. Con $n = 10$ y $n = 12$, las $2n$ aristas son todas las posibles entre capas consecutivas.
+\end{itemize}
+
+Las pruebas comprueban que la base es acíclica, los grados por capa, la factibilidad de $B$, las tres duraciones y que el archivo coincide con la semilla; y las mismas propiedades en 200 instancias de \code{generar\_\allowbreak{}dag}.
+
+\subsubsection{Medición de tiempos de P1 y P2}\label{s:24}
+
+El script es \code{medir\_\allowbreak{}ruta.py} y se corre con un solo comando: \code{python medir\_\allowbreak{}ruta.py}. Mide la DP de P1, el voraz de P2 (también en su peor caso), la fuerza bruta de P1, los algoritmos de V3 y el exacto de V2, y guarda los tiempos en 8 CSV. Solo usa la biblioteca estándar, y mide las mismas implementaciones en Python puro que se analizaron, sin vectorizar, para que las curvas se puedan comparar con los $T(n)$ deducidos. La corrida completa tardó 142 $s$ en la corrida de la sección \ref{s:35.1}.
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.263\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.165\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.350\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.216\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Algoritmo} & \textbf{Fijo} & \textbf{Variable} & \textbf{Repeticiones} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\code{dp\_\allowbreak{}cadena} (\ref{s:16.3}) & $B = 1000$ & $n = 100$, 200, 400, 800, 1600, 3200 & 5 \\
+\code{dp\_\allowbreak{}cadena} & $n = 500$ & $B = 500$, 1000, 2000, 4000, 8000 & 5 \\
+\code{voraz\_\allowbreak{}cobertura} (\ref{s:19.1}) & $r = 12$ & $N = 400$, 800, 1600, 3200, 6400, 12 800 & 5 \\
+\code{voraz\_\allowbreak{}cobertura} & $N = 200$ & $r = 12$, 24, 48, 96, 192 & 5 \\
+\code{fuerza\_\allowbreak{}bruta\_\allowbreak{}cadena} (\ref{s:17.1}) & $B = \lfloor 0{,}32\cdot \Sigma c_{i}\rfloor $ & $n = 10$, 12, \ldots{}, 22 & 5; 3 con $n = 20$ y 22 \\
+\end{longtable}
+}
+
+Todas las listas son constantes al inicio del script. Las instancias salen de los generadores de la sección \ref{s:23} con sus valores por defecto, y el voraz usa $p = 0{,}23$, como el JSON.
+
+\label{s:24.1}
+
+\subsubsection{Cómo se mide}\label{s:24.2}
+
+\begin{enumerate}
+\item \textbf{Una instancia por tamaño.} La semilla depende solo del algoritmo, de $n$ y de $B$ o $r$, así que cada corrida mide exactamente las mismas instancias. Las repeticiones usan la misma instancia, para medir el ruido del reloj y no la variación entre instancias.
+\item \textbf{Solo se cronometra el algoritmo.} Generar la instancia queda fuera. Cada repetición es una llamada medida con \code{time.perf\_\allowbreak{}counter}, con el recolector de basura apagado durante la llamada, como hace \code{timeit}.
+\item \textbf{Mediana de las repeticiones.} Si una repetición sale lenta, por ejemplo porque la máquina estaba ocupada, la mediana no se deja arrastrar por ella. En la primera corrida, una repetición de la DP con $n = 100$ tardó 18,6 ms, con una mediana de 14,5 ms.
+\end{enumerate}
+
+\textbf{El voraz se alinea con su análisis.} \code{voraz\_\allowbreak{}cobertura} calculaba $|S_{j} \cap  U|$ con una intersección de conjuntos de Python, que no es el ciclo de la sección \ref{s:19.1}. Se reescribió línea por línea como ese pseudocódigo. Las pruebas siguen pasando y \code{verificar\_\allowbreak{}cota.py} da la misma salida.
+
+El código está en la sección \ref{s:code:medir}.
+
+\subsubsection{Archivos de salida}\label{s:24.3}
+
+\begin{itemize}
+\item \textbf{\code{mediciones\_\allowbreak{}ruta.csv}:} una fila por repetición, con las columnas algoritmo, $n$, $B$ o $r$, repeticion y segundos. Tiene 141 filas.
+\item \textbf{\code{medianas\_\allowbreak{}ruta.csv}:} una fila por tamaño, con las columnas algoritmo, $n$, $B$ o $r$, repeticiones, \code{mediana\_\allowbreak{}segundos}, $k$ y sigma. Tiene 29 filas.
+\end{itemize}
+
+$k$ y sigma solo se llenan en las filas del voraz. $k$ es el número de candidatos que eligió y sigma es $\sigma  = \Sigma |S_{j}|$. Hacen falta porque su costo es $\Theta (r + k\cdot (N + \sigma ))$ (sección \ref{s:19.3}), y sin ellos la curva no se puede comparar con ese $T$. Se calculan con el resultado de la llamada, fuera del cronómetro.
+
+En la fuerza bruta, la columna «$B$ o $r$» guarda el $B$ de cada instancia. El script también imprime la versión de Python y el procesador, porque los segundos solo valen para esa máquina.
+
+\subsubsection{Cómo se mide el exacto de V2}\label{s:33.2}
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.169\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.437\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.260\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.129\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Serie} & \textbf{Cobertura} & \textbf{Variable} & \textbf{Fijo} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+aleatoria & \code{generar\_\allowbreak{}cobertura}, $N = 40$, $p = 0{,}23$ & $r = 8$, 10, \ldots{}, 18 & $B_{c} = 200$ \\
+\code{con\_\allowbreak{}unitarios} & los $r$ unitarios y $40 - r$ candidatos aleatorios & $r = 8$, 10, \ldots{}, 18 & $B_{c} = 200$ \\
+presupuesto & la cobertura aleatoria de $r = 12$ & $B_{c} = 200$, 400, \ldots{}, 3200 & $r = 12$ \\
+\end{longtable}
+}
+
+\begin{itemize}
+\item $n = 50$ etapas en modo «correlada», las mismas en todos los puntos. Costos de auditoría uniformes en 1..10.
+\item Reglas de \ref{s:24.2}: una instancia por punto con semilla fija, 5 repeticiones y mediana, time.\code{perf\_\allowbreak{}counter} con el recolector apagado y la generación fuera del cronómetro.
+\item Se cronometran \code{v2\_\allowbreak{}exacto} y, aparte, \code{cobertura\_\allowbreak{}min\_\allowbreak{}costo}, que es su primera fase. $a^{*}$, $\sigma $ y $\alpha $ se calculan fuera del cronómetro.
+\item La serie \code{con\_\allowbreak{}unitarios} se agregó a lo pedido: en las coberturas aleatorias $\alpha $ no crece como $2^{r}$. Con los $r$ unitarios, $\alpha  = 2^{r}$ (el peor caso de \ref{s:27.4}).
+\item Máquina: Python 3.14.8, Windows 11, Intel64 Family 6 Model 186. Se hicieron dos corridas completas; los CSV y las cifras son de la segunda.
+\end{itemize}
+
+\subsubsection{Corrida completa y máquina}\label{s:35.1}
+
+{\footnotesize
+\begin{alltt}
+python ejecutar_todo.py
+\end{alltt}
+}
+
+Deja todo en \code{resultados/}: 16 CSV, 11 PNG, la salida de cada paso y un resumen. No toca los CSV ni las gráficas de la carpeta del proyecto, que son los que cita la sección \ref{s:sec:validacion}. Corrida del 4 de diciembre de 2026, con Python 3.14.8 en un Intel Core i5-13420H:
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.406\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.487\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.102\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Paso} & \textbf{Resultado} & \textbf{Tiempo} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+pruebas & 80 pruebas, todas pasan & 7,8 $s$ \\
+\code{verificar\_\allowbreak{}cota.py} & 175 instancias no óptimas (8,8 \%), ninguna viola la cota & 0,2 $s$ \\
+\code{verificar\_\allowbreak{}cota\_\allowbreak{}ponderada.py} & los dos métodos coinciden en las 6008 instancias & 104,5 $s$ \\
+\code{comparar\_\allowbreak{}v2.py} & $0 \le $ pérdida $\le $ cota en todas las filas & 1,4 $s$ \\
+\code{medir\_\allowbreak{}ruta.py} (incluye la comparación de V3) & DAG base: exacto 184, heurística 192 & 142,1 $s$ \\
+\code{graficar\_\allowbreak{}ruta.py} & 11 gráficas y 4 CSV de cocientes & 4,5 $s$ \\
+Total &  & 260,6 $s$ \\
+\end{longtable}
+}
+
+\begin{itemize}
+\item Los cuatro CSV que no son de tiempos (\code{cota\_\allowbreak{}ponderada.csv}, \code{barrido\_\allowbreak{}v2\_\allowbreak{}json.csv}, \code{sinteticas\_\allowbreak{}v2.csv} y \code{razones\_\allowbreak{}dag.csv}) salieron idénticos a los que ya estaban.
+\item En los CSV de medianas, todas las columnas que no son tiempos salieron iguales. Las medianas mayores que 1 ms quedaron entre 0,82 y 1,11 veces las anteriores.
+\end{itemize}
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.319\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.676\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Máquina donde se midió} &  \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Procesador & Intel Core i5-13420H (13.\textordfeminine{} generación), 8 núcleos y 12 hilos \\
+Memoria & 24 GB (23,6 GB utilizables) \\
+Sistema & Windows 11 Home Single Language, 10.0.26300 \\
+Python & 3.14.8 \\
+numpy y matplotlib & 2.5.5 y 3.11.2 \\
+Energía & conectado a la corriente, plan «Equilibrado» \\
+\end{longtable}
+}
+
+\subsection{Comprobaciones de corrección por código}\label{s:7.correccion}
+
+Estas comprobaciones comparan los algoritmos entre sí o con fuerza bruta. No sustituyen las demostraciones.
+
+\subsubsection{P1: programación dinámica}\label{s:16.8}
+
+\begin{itemize}
+\item La DP, la recuperación y la versión 1D coincidieron con la fuerza bruta en 200 instancias aleatorias con $n \le  12$, y la fórmula de $T$ dio exactamente las operaciones contadas.
+\item E01–E05 con $B = 26$: reducción 19 con $\{E02$, E03, $E05\}$, igual que en la sección \ref{s:4}.
+\item JSON con $B = 72$: reducción 55 (duración 446) con $\{E02$, E03, E04, E06, E08, $E12\}$, costo 72.
+\end{itemize}
+
+\subsubsection{Fuerza bruta de P1 y P2}\label{s:17.4}
+
+\begin{itemize}
+\item \textbf{Aleatorias:} P1 coincidió con la DP de la sección \ref{s:16} en 200 instancias con $n \le  10$, y la fórmula de $T$ dio exactamente las operaciones contadas. P2 coincidió con una DP sobre máscaras en 200 instancias con $N \le  12$, 35 de ellas infactibles.
+\item \textbf{JSON, P1 con $B = 72$:} reducción 55, igual que la DP.
+\item \textbf{JSON, P2:} $k^{*} = 4$ con E01 parcial, E06 completa, E08 completa y E16 completa. Se revisaron 10 918 subconjuntos de los 59 535 que hay hasta tamaño 4, porque la búsqueda para en la primera cobertura.
+\end{itemize}
+
+\subsubsection{Pruebas de P1 y P2}\label{s:18.3}
+
+Se corren con \code{python -m unittest pruebas\_\allowbreak{}ruta}, con el JSON en la misma carpeta. La semilla es 2026, así que siempre se generan las mismas instancias.
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.366\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.488\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.140\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Prueba} & \textbf{Qué comprueba} & \textbf{Resultado} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+200 instancias aleatorias, $n$ de 1 a 12 & La DP, la versión 1D y la fuerza bruta dan el mismo óptimo & Pasa \\
+$B = 0$ & Reducción 0; con una etapa de costo 0, esa etapa sí se acelera & Pasa \\
+Todas las $c_{i} > B$ & Reducción 0 & Pasa \\
+Una sola etapa & Con $c_{1} = 5$, reducción 0 si $B = 4$, y 3 si $B = 5$ o 6 & Pasa \\
+P2: combinaciones, casos pequeños e infactible & Se recorren todas las combinaciones y se detecta la infactibilidad & Pasa \\
+JSON & P1: reducción 55 con E02, E03, E04, E06, E08 y E12. P2: 4 candidatos & Pasa \\
+\end{longtable}
+}
+
+En cada instancia de P1 también se revisa que las etapas devueltas cuesten a lo sumo $B$ y sumen la reducción óptima. No se exige que los dos algoritmos elijan las mismas etapas, porque puede haber varios óptimos.
+
+\subsubsection{P1: heurística por razón}\label{s:22.6}
+
+\begin{itemize}
+\item \textbf{Aleatorias:} en 5000 instancias con $n \le  12$, comparadas con la DP de la sección \ref{s:16}, la heurística nunca dio menos de $D^{*}/2$. Su peor razón fue 19/30 $\approx  0{,}63$; la del voraz por razón solo, 1/8. La desigualdad $D^{*} \le  D(P) + d_{s}$ del paso 5 se cumplió en todas.
+\item \textbf{JSON, $B = 72$:} el orden por razón empieza por E03, E12, E06, E08, E02 y E04. El voraz toma esas seis etapas, con costo 72 y reducción 55, que es el óptimo de la DP. La mejor etapa sola da 13.
+\end{itemize}
+
+\textbf{Los dos modos del generador [D15].} Se repitió la prueba con \code{python verificar\_\allowbreak{}mitad.py}: semilla 2026, 5000 instancias por modo, $n$ uniforme entre 1 y 12 y los demás parámetros por defecto. Las instancias con óptimo 0 no tienen razón y se excluyen.
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.161\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.220\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.233\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.276\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.104\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Modo} & \textbf{Instancias con óptimo $> 0$} & \textbf{Peor razón de la heurística} & \textbf{Peor razón del voraz por razón solo} & \textbf{No óptima} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+independiente & 4237 & 11/19 $\approx  0{,}579$ & 4/11 $\approx  0{,}364$ & 26,5 \% \\
+correlada & 4241 & 12/19 $\approx  0{,}632$ & 1/3 $\approx  0{,}333$ & 39,1 \% \\
+\end{longtable}
+}
+
+\begin{itemize}
+\item En ningún modo la heurística bajó de 1/2.
+\item En esta muestra no alcanzó el óptimo más veces en el modo correlado.
+\item Es una sola corrida con una semilla: no permite decir en qué modo es peor el peor caso. El orden de las dos razones mínimas se invierte entre la heurística y el voraz solo.
+\end{itemize}
+
+\subsubsection{V2}\label{s:27.6}
+
+Se comprueba en \code{pruebas\_\allowbreak{}ruta.py} (clase \code{PruebasSeccion27}). Usa 2000 instancias con $n \le  6$, $N \le  6$, $r \le  4$, $a_{j}$ entre 1 y 6, $B_{c}$ entre 0 y 30 y semilla 2026.
+
+\begin{itemize}
+\item \textbf{El algoritmo exacto} coincidió en todas con una fuerza bruta conjunta sobre todos los pares ($x$, y). Eso comprueba también el teorema de \ref{s:27.3}.
+\item \textbf{De las 1234 instancias factibles:}
+\begin{itemize}
+\item la heurística no encontró solución en 10;
+\item en 3 devolvió reducción 0 con un óptimo positivo;
+\item en todas las demás, la reducción de «razón» fue $\le $ la de H1, y esta $\le $ la del óptimo.
+\end{itemize}
+\item \textbf{El JSON}, con $B_{c} = 100$ y $r = 12$:
+\begin{itemize}
+\item $a^{*} = 24$ con los candidatos 13, 30, 32 y 33;
+\item la DP visitó 1544 de las 4096 máscaras;
+\item el óptimo es 58 (duración 443), igual que la sección \ref{s:8};
+\item H1 da 57, igual que la sección \ref{s:8}, y la heurística con la razón da 55.
+\end{itemize}
+\end{itemize}
+
+\subsubsection{V3: ruta crítica}\label{s:28.4}
+
+Se comprueba en \code{pruebas\_\allowbreak{}ruta.py} (clase \code{PruebasSeccion28}). Usa 3000 DAG aleatorios con $n \le  8$, aristas con probabilidad 0,35 sobre un orden al azar, A al azar y semilla 2026. En todos los casos:
+
+\begin{itemize}
+\item $L$ coincidió con el máximo sobre todos los caminos enumerados;
+\item holgura(v) $= 0$ coincidió con estar en un camino crítico enumerado;
+\item en las 5972 pruebas con una etapa no crítica, $L(A \cup  \{i\}) = L(A)$;
+\item $L(A \cup  Y) = L(A)$ con Y igual a todas las etapas no críticas;
+\item toda etapa crítica cumplió $L(A) - d_{i} \le  L(A \cup  \{i\}) \le  L(A)$;
+\item un grafo con un ciclo devolvió «$G$ tiene un ciclo».
+\end{itemize}
+
+El rombo da las holguras de la tabla de \ref{s:28.2}.
+
+\subsubsection{V2: pérdida teórica}\label{s:30.8}
+
+La clase \code{PruebasSeccion30} de \code{pruebas\_\allowbreak{}ruta.py} usa 17 020 instancias factibles ($r \le  6$, $N \le  8$, $n \le  6$, semilla 2026) y 353 707 presupuestos con $B_{c} \ge  W$. En todos se cumplieron el Lema $B$, las dos desigualdades, la suma telescópica, la cota sin $a^{*}$ y la pérdida cero desde $\Sigma c_{i} + W$. De los 42 641 casos con $W > a^{*}$ y cota positiva, en 10 075 la pérdida igualó la cota. Esto es compatible con las pruebas, pero no las reemplaza. Los dos ejemplos y las cifras del JSON se comprueban en la misma clase.
+
+\subsection{Tiempos de P1 y P2}\label{s:7.tiempos}\label{s:25}
+
+El método está en la sección \ref{s:24}. Las gráficas (a) a (e) salen de \code{graficar\_\allowbreak{}ruta.py}.
+
+\subsubsection{Hasta qué tamaño son usables}\label{s:17.3}
+
+Medido en Python 3.14 en el equipo del proyecto. P1 cuesta entre 57 y 62 ns por cada unidad de $n\cdot 2^{n}$ ($n = 20$ y 22, en la corrida de las secciones \ref{s:24} y \ref{s:25}, que es la que se usa aquí). P2 cuesta unos 0,7 $\mu s$ por subconjunto; este dato es de una corrida anterior, porque las secciones \ref{s:24} y \ref{s:25} no miden la fuerza bruta de P2.
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}rl@{}}
+\toprule
+\textbf{P1: $n$} & \textbf{Tiempo} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+20 & 1,19 $s$ (medido) \\
+22 & 5,74 $s$ (medido) \\
+24 & 23 a 25 $s$ (extrapolado) \\
+30 & 31 a 33 min (extrapolado) \\
+\end{longtable}
+}
+
+En P2 el límite depende de $k^{*}$, el tamaño del óptimo. La tabla da el mayor $N$ que se enumera completo hasta ese tamaño, extrapolado de la velocidad medida:
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}rrr@{}}
+\toprule
+\textbf{$k^{*}$} & \textbf{$N$ en 1 minuto} & \textbf{$N$ en 1 hora} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+3 & 800 & 3200 \\
+4 & 200 & 580 \\
+5 & 100 & 230 \\
+6 & 60 & 120 \\
+\end{longtable}
+}
+
+En P1 cada etapa adicional duplica el tiempo, así que el rango de $n$ de 10 a 22 del barrido de la sección \ref{s:24.1} es adecuado.
+
+\subsubsection{Medianas medidas}\label{s:24.4}
+
+Son las de la segunda corrida, que es la que guardan los CSV. Python 3.14.8, Windows 11, Intel64 Family 6 Model 186.
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.140\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.224\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.280\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.351\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Algoritmo} & \textbf{$n$} & \textbf{$B$ o $r$} & \textbf{Mediana ($s$)} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+DP & 100 / 400 / 1600 / 3200 & 1000 & 0,0137 / 0,0604 / 0,2463 / 0,5154 \\
+DP & 500 & 500 / 1000 / 2000 / 4000 / 8000 & 0,0414 / 0,0889 / 0,1575 / 0,3296 / 0,6876 \\
+Fuerza bruta & 16 / 18 / 20 / 22 & $B$ de la instancia & 0,0615 / 0,2680 / 1,1872 / 5,7378 \\
+\end{longtable}
+}
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}lrrrrr@{}}
+\toprule
+\textbf{Voraz} & \textbf{$N$} & \textbf{$r$} & \textbf{$k$} & \textbf{$\sigma $} & \textbf{Mediana ($s$)} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+$r$ fijo & 400 & 12 & 3 & 1119 & 0,0002 \\
+$r$ fijo & 1600 & 12 & 2 & 4346 & 0,0007 \\
+$r$ fijo & 6400 & 12 & 2 & 17 649 & 0,0028 \\
+$r$ fijo & 12 800 & 12 & 2 & 35 357 & 0,0054 \\
+$N$ fijo & 200 & 12 & 3 & 532 & 0,0001 \\
+$N$ fijo & 200 & 48 & 6 & 2185 & 0,0007 \\
+$N$ fijo & 200 & 192 & 9 & 8649 & 0,0024 \\
+\end{longtable}
+}
+
+\textbf{Control rápido.} Es una lectura inicial, no el análisis de los datos. Se divide cada mediana por el $T$ deducido, sin constantes:
+
+\begin{itemize}
+\item \textbf{DP:} entre 135 y 178 ns por celda $n\cdot B$, en los dos barridos. Es lo que predice $\Theta (n\cdot B)$.
+\item \textbf{Fuerza bruta:} 57 ns con $n = 20$ y 62 ns con $n = 22$ por unidad de $n\cdot 2^{n}$. Es lo que predice $\Theta (n\cdot 2^{n})$.
+\item \textbf{Voraz:} entre 30 y 59 ns por unidad de $r + k\cdot (N + \sigma )$. Con $r = 12$ fijo queda entre 51 y 59 ns. Con $N$ fijo baja hasta 30 ns cuando $r$ crece. Sigue acotado entre dos constantes, como exige $\Theta $, pero la constante no es la misma en todos los tamaños.
+\end{itemize}
+
+\textbf{Variación entre corridas.} Con las mismas instancias, la primera corrida fue entre 30 \% y 40 \% más lenta en la DP y la fuerza bruta: por ejemplo, 8,15 $s$ frente a 5,74 $s$ en la fuerza bruta con $n = 22$. Por eso se comparan formas y cocientes entre tamaños, no segundos, y todo un barrido se mide en la misma corrida.
+
+\subsubsection{(a) Tiempo frente a $n$}\label{s:25.2}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{figuras/a_tiempo_vs_n}
+\caption{(a) Tiempo frente a $n$: mediana medida, rango de las repeticiones y $c\cdot T$}
+\end{figure}
+
+\textbf{Teoría.}
+
+\begin{itemize}
+\item \textbf{DP con $B = 1000$:} lineal en $n$.
+\item \textbf{Voraz con $r = 12$:} $\sigma $ crece proporcional a $N$ ($\sigma  \approx  p\cdot N\cdot r$) y $k$ se queda en 2 o 3, así que $T = r + k(N + \sigma )$ es casi lineal en $N$.
+\item \textbf{Fuerza bruta:} cada dos etapas el tiempo se multiplica por $4\cdot (n +$ 2)/n.
+\end{itemize}
+
+\textbf{Lo que se observa.}
+
+\begin{itemize}
+\item \textbf{Voraz:} la mediana sigue a $c\cdot T$ en los seis tamaños, con cocientes entre 51 y 59 ns. En $N = 6400$ dos repeticiones salieron mucho más lentas, de 3,4 y 4,8 ms frente a una mediana de 2,8 ms, y la mediana las ignora.
+\item \textbf{DP:} la mediana sigue a $c\cdot T$ hasta $n = 1600$, pero en $n = 3200$ queda 9 \% por encima: 0,515 $s$ frente a 0,473 $s$. Esa curvatura se mide en (c) y (d).
+\item \textbf{Fuerza bruta:} en escala lineal casi todo el tiempo se concentra en $n = 20$ y 22, y la gráfica no permite juzgar la forma de los puntos anteriores. Por eso existe (e).
+\end{itemize}
+
+\subsubsection{(b) DP: tiempo frente a $B$}\label{s:25.3}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{figuras/b_dp_tiempo_vs_B}
+\caption{(b) DP con $n = 500$: tiempo frente a $B$}
+\end{figure}
+
+\textbf{Teoría.} Con $n = 500$ fijo, el tiempo es lineal en $B$. No depende de cuántas etapas caben: con $B = 8000$ caben todas, porque $\Sigma c_{i} \approx  5500$, y la tabla tiene igual $n(B + 1)$ celdas.
+
+\textbf{Lo que se observa.} La mediana sigue a $c\cdot T$ en los cinco valores de $B$. El cociente va de 157 a 178 ns sin una tendencia: el más alto es el de $B = 1000$ y el siguiente, $B = 2000$, es el más bajo. Esa oscilación de $\pm 6$ \% es del mismo orden que la diferencia entre corridas (sección \ref{s:24.4}), así que no se le atribuye ninguna causa.
+
+\subsubsection{(c) Cociente tiempo medido / $T$ teórica}\label{s:25.4}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{figuras/c_cociente}
+\caption{(c) Cociente tiempo medido / $T$ teórica, en ns, con su media y una desviación}
+\end{figure}
+
+$\Theta $ no predice un cociente constante. Predice que queda entre dos constantes positivas cuando el tamaño crece. Que la desviación sea pequeña frente a la media es una señal de que la forma de $T$ es correcta. Que tenga una tendencia indica que la constante cambia en el rango medido.
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.151\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.092\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.118\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.162\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.185\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.159\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.128\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Serie} & \textbf{Puntos} & \textbf{Media (ns)} & \textbf{Desviación (ns)} & \textbf{Desviación / media} & \textbf{Mínimo – máximo} & \textbf{Tendencia} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+DP, $B = 1000$ & 6 & 147,8 & 10,2 & 0,07 & 134,7 – 161,1 & sube con $n$ \\
+DP, $n = 500$ & 5 & 167,5 & 7,6 & 0,05 & 157,5 – 177,7 & ninguna \\
+Voraz, $r = 12$ & 6 & 55,8 & 2,6 & 0,05 & 51,2 – 59,2 & ninguna \\
+Voraz, $N = 200$ & 5 & 42,8 & 9,2 & 0,21 & 30,5 – 52,1 & baja con $r$ \\
+Fuerza bruta & 7 & 58,9 & 2,5 & 0,04 & 56,6 – 62,6 & ninguna \\
+\end{longtable}
+}
+
+\textbf{Lo que se observa.} Tres series tienen la desviación en 5 \% o menos de la media y no muestran tendencia. Las otras dos tienen tendencia.
+
+Las dos series de la DP miden el mismo algoritmo, pero sus medias difieren: 148 y 168 ns. La diferencia no sigue el tamaño de la tabla, porque las tablas del barrido con $n = 500$ van de 0,25 a 4 millones de celdas. No se identificó su causa.
+
+\textbf{DP con $B$ fijo: el cociente sube de 135 a 161 ns.}
+
+\begin{enumerate}
+\item \textbf{No es el tamaño de la tabla.} La versión 1D, que usa memoria $O(B)$, también sube alrededor de 22 \% entre $n = 100$ y $n = 3200$, en las dos corridas en que se midió.
+\item \textbf{No es el conteo de operaciones.} Con el $T$ exacto de \ref{s:16.5}, $9nB + 14n + 5B + 10 + 9M + 2U$, el tiempo por operación sube de 7,0 a 8,9 ns. La fracción $U/nB$ de mejoras baja de 0,77 a 0,09, así que el conteo exacto predice que el costo por celda baje, y no sube.
+\item \textbf{El caché de enteros pequeños no es concluyente.} Python reutiliza los enteros hasta 256, y la fracción de celdas con valores mayores sube de 0,52 a 0,87. Pero al multiplicar $d$ por 1000, una corrida dio un aumento menor que el original y otra uno mayor, del 27 \% frente al 14 \%.
+\end{enumerate}
+
+La explicación honesta es que el modelo [S6], en el que cada operación cuesta 1, no describe con exactitud el costo en Python, y no se identificó qué cambia con $n$.
+
+\textbf{Voraz con $N$ fijo: el cociente baja de 52 a 30 ns.} Con el $T$ exacto de \ref{s:19.3}, el tiempo por operación también baja, de 6,5 a 4,8 ns, así que el conteo de líneas no lo explica. Que menos pruebas encuentren una categoría nueva, de 0,50 a 0,32, explica una parte pequeña. Estos tiempos son de 0,1 a 2,4 ms, y a esa escala los costos fijos de cada llamada pesan más en las instancias pequeñas; eso no se midió. Con cinco puntos no se puede decir si el cociente se estabiliza para $r$ mayor.
+
+\subsubsection{(d) Log-log con ajuste de pendiente}\label{s:25.5}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{figuras/d_loglog}
+\caption{(d) Log-log con la recta ajustada y la pendiente de $T$}
+\end{figure}
+
+Si $t \approx  c\cdot x^{a}$, entonces $\log  t = \log  c + a\cdot \log  x$, y la pendiente de la recta es el exponente a. Para comparar, la pendiente esperada se calcula con el mismo ajuste sobre $\log  T$ de los mismos puntos, no se supone 1. En el voraz cambian $k$ y $\sigma $, así que su $T$ no es exactamente proporcional a $x$.
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.160\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.305\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.085\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.160\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.284\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Serie} & \textbf{Pendiente medida $\pm $ error estándar} & \textbf{$R^{2}$} & \textbf{Pendiente de $T$} & \textbf{Diferencia en errores estándar} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+DP, $B = 1000$ & 1,050 $\pm $ 0,010 & 0,9996 & 1,000 & 5,0 \\
+DP, $n = 500$ & 1,000 $\pm $ 0,024 & 0,9983 & 1,000 & 0,0 \\
+Voraz, $r = 12$ & 0,936 $\pm $ 0,040 & 0,9927 & 0,913 & 0,6 \\
+Voraz, $N = 200$ & 1,095 $\pm $ 0,085 & 0,9824 & 1,275 & 2,1 \\
+\end{longtable}
+}
+
+\begin{itemize}
+\item \textbf{Coinciden} la DP con $n$ fijo y el voraz con $r$ fijo: la diferencia es menor que un error estándar. En el voraz, la pendiente esperada es menor que 1 porque $k$ baja de 3 a 2 y el término $r$ pesa en los tamaños pequeños.
+\item \textbf{DP con $B$ fijo:} la pendiente 1,05 queda 5 errores estándar por encima de 1. Es la misma curvatura que muestra el cociente en (c): un exponente un poco mayor que 1 en este rango, no un orden distinto.
+\item \textbf{Voraz con $N$ fijo:} 1,10 frente a 1,28 es una diferencia de unos 2 errores estándar, con solo cinco puntos y $R^{2} = 0{,}98$. Es la misma caída del cociente.
+\end{itemize}
+
+El error estándar supone errores independientes. Con 5 o 6 puntos solo es una referencia.
+
+\subsubsection{(e) Fuerza bruta en escala semilogarítmica}\label{s:25.6}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{figuras/e_semilog_fuerza_bruta}
+\caption{(e) Fuerza bruta en escala semilogarítmica}
+\end{figure}
+
+\textbf{Teoría.} Si $t = c\cdot n\cdot 2^{n}$, entonces $\log _{2} t = \log _{2} c + \log _{2} n + n$. En escala semilogarítmica la curva es casi recta. En $n = 10$ a 22, el ajuste sobre $\log _{2}(n\cdot 2^{n})$ da una pendiente de 1,094 por etapa: el 1 viene de $2^{n}$ y el 0,094 de $\log _{2} n$. Al quitar el factor $n$, $\log _{2}(t/n)$ debe crecer exactamente 1 por etapa.
+
+\textbf{Lo que se observa.}
+
+\begin{itemize}
+\item \textbf{Pendiente de $\log _{2} t$:} 1,093 $\pm $ 0,006 por etapa, con $R^{2} = 0{,}9998$, frente a 1,094 de la teoría.
+\item \textbf{Pendiente de $\log _{2}(t/n)$:} 1,000 $\pm $ 0,006.
+\item \textbf{Cociente:} de 56,6 a 62,6 ns, sin tendencia.
+\end{itemize}
+
+Es la serie donde la medición coincide mejor con la deducción.
+
+\textbf{En la práctica,} cada dos etapas el tiempo se multiplica por unas 4,4. Con $n = 24$ serían unos 25 $s$ en esta corrida, una extrapolación. La tabla de \ref{s:17.3} usa esta misma corrida y da de 23 a 25 $s$, según se tome 57 o 62 ns por unidad. Los segundos cambian entre corridas, pero el factor por etapa no.
+
+\subsubsection{El número de vueltas del voraz en el caso promedio}\label{s:19.3prom}
+
+\textbf{Caso promedio.} Necesita una distribución de las instancias. \textbf{(Supuesto)} Cada categoría pertenece a cada $S_{j}$ con probabilidad $p$, de forma independiente, y se descartan las instancias infactibles. De la fórmula exacta se sigue $E[T] = \Theta (r + E[k\cdot (N + \sigma )])$, con $E[\sigma ]$ cerca de $p\cdot N\cdot r$. El valor de $E[k]$ no está demostrado aquí; esto es lo \textbf{medido} con $p = 0{,}3$, $N = 2r$ y 200 instancias factibles por cada $r$:
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}rrrrr@{}}
+\toprule
+\textbf{$r$} & \textbf{$k$ medio} & \textbf{$k$ máximo} & \textbf{$k$ medio / $\ln  r$} & \textbf{$T$ medio / $(N\cdot r^{2})$} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+12 & 3,24 & 5 & 1,30 & 0,91 \\
+24 & 3,85 & 5 & 1,21 & 0,43 \\
+48 & 4,69 & 6 & 1,21 & 0,22 \\
+96 & 5,66 & 6 & 1,24 & 0,12 \\
+\end{longtable}
+}
+
+En este modelo, $k$ crece como $1{,}2\cdot \ln  r$ y no como $r$, así que las operaciones contadas crecen como $N\cdot r\cdot \log  r$ y no como $N\cdot r^{2}$. Es una observación, no una cota demostrada.
+
+\subsubsection{Qué se concluye y qué no}\label{s:25.conclusion}
+
+La fuerza bruta, la DP con $n$ fijo y el voraz con $r$ fijo se comportan como predice su $T$. Hay dos desviaciones:
+
+\begin{itemize}
+\item \textbf{DP con $B$ fijo:} crece un poco más rápido que lineal en $n$, con pendiente 1,05 $\pm $ 0,01.
+\item \textbf{Voraz con $N$ fijo:} crece más lento que su $T$ cuando $r$ aumenta.
+\end{itemize}
+
+Ninguna de las dos queda explicada del todo, y en la sección \ref{s:25.4} se dice qué hipótesis se descartaron.
+
+\subsection{Peor caso del voraz}\label{s:24.5}
+
+En los barridos de \ref{s:24.1} el voraz elige $k = 2$ o 3 candidatos, así que sus tiempos no muestran el $N\cdot r^{2}$ del peor caso. Este barrido cronometra la familia de \ref{s:19.3}: $r = 2m$, $N = 2r = 4m$, los conjuntos $\{1\}$, \ldots{}, $\{m\}$ y $3m$ copias de $\{m+1, \dots , 2m\}$.
+
+\begin{itemize}
+\item \code{peor\_\allowbreak{}caso\_\allowbreak{}voraz(m)}, en \code{generadores\_\allowbreak{}ruta.py}, construye la instancia. No usa semilla, porque no hay nada al azar.
+\item \code{voraz\_\allowbreak{}cobertura\_\allowbreak{}conteos}, en \code{algoritmos\_\allowbreak{}ruta.py}, es el pseudocódigo de \ref{s:19.5} línea por línea.
+\item Las pruebas de \code{pruebas\_\allowbreak{}ruta.py} comprueban que el voraz elige $k = m + 1$ candidatos con $m = 1$, \ldots{}, 40; que la versión con conteos devuelve lo mismo que la básica, en la familia y en 2000 instancias aleatorias; y que $m + 1$ es también el óptimo para $m \le  4$. Es el peor caso en tiempo, no en razón de aproximación.
+\item \code{python medir\_\allowbreak{}ruta.py peor} mide solo este barrido y no toca los otros CSV. \code{python medir\_\allowbreak{}ruta.py}, sin argumentos, mide todo, incluido este, y sobrescribe las mediciones de \ref{s:24.4}.
+\item Escribe \code{mediciones\_\allowbreak{}peor\_\allowbreak{}caso.csv} (50 filas) y \code{medianas\_\allowbreak{}peor\_\allowbreak{}caso.csv} (10 filas), con las columnas de \ref{s:24.3}.
+\end{itemize}
+
+Se aplican las reglas de \ref{s:24.2}: una instancia por tamaño, solo se cronometra el algoritmo con \code{time.perf\_\allowbreak{}counter} y el recolector apagado, 5 repeticiones y mediana. La máquina y la versión de Python son las de \ref{s:24.4}. Es una corrida aparte, así que sus nanosegundos no se comparan con los de las otras series.
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.091\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.091\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.091\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.091\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.199\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.241\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.190\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{$r$} & \textbf{$N$} & \textbf{$k$} & \textbf{$\sigma $} & \textbf{Básico, \ref{s:19.1} (ms)} & \textbf{Con conteos, \ref{s:19.5} (ms)} & \textbf{Básico / conteos} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+16 & 32 & 9 & 200 & 0,063 & 0,030 & 2,1 \\
+32 & 64 & 17 & 784 & 0,275 & 0,090 & 3,1 \\
+64 & 128 & 33 & 3104 & 1,817 & 0,271 & 6,7 \\
+128 & 256 & 65 & 12 352 & 12,40 & 0,965 & 12,8 \\
+256 & 512 & 129 & 49 280 & 101,7 & 4,237 & 24,0 \\
+\end{longtable}
+}
+
+\label{s:25.7}
+
+\code{graficar\_\allowbreak{}ruta.py} genera además \code{graficas/f\_\allowbreak{}peor\_\allowbreak{}caso\_\allowbreak{}voraz.png} y \code{cocientes\_\allowbreak{}peor\_\allowbreak{}caso.csv}, con los datos de \ref{s:24.5}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{figuras/f_peor_caso_voraz}
+\caption{(f) Voraz en su familia de peor caso: tiempos en log-log y cocientes tiempo / $T$}
+\end{figure}
+
+\textbf{Qué predice la teoría.} El voraz básico es $\Theta (N\cdot r^{2})$ en esta familia (\ref{s:19.3}), y su conteo exacto se puede cerrar. Para $m \ge  2$ son $\sigma  = 3m^{2} + m$ y $k = m + 1$, y además:
+
+\begin{itemize}
+\item $G = \sigma  + m(m +$ 1)/2. La primera vuelta encuentra todo sin cubrir y suma $\sigma $. Después de elegir una copia solo quedan 1, \ldots{}, $m$, y las $m$ vueltas siguientes suman $m +$ ($m - 1$) $+ \dots  + 1$.
+\item $W = m + 2$. En la primera vuelta el máximo mejora dos veces, con $\{1\}$ y con la primera copia, y en cada una de las otras $m$ vueltas, una vez.
+\item $E = 2m$: una copia, de $m$ categorías, y $m$ unitarios.
+\end{itemize}
+
+Al sustituir en la fórmula de \ref{s:19.3}:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\begin{gathered}
+T = 15m^3 + 70m^2 + 119m + 24, \\
+N r^2 = 16m^3, \\
+\frac{T}{N r^2} \to \frac{15}{16}
+\end{gathered}
+$}
+\]
+
+\begin{itemize}
+\item El cociente tiempo / $(N\cdot r^{2})$ debe quedar acotado, pero no tiene que ser plano: el conteo exacto dividido por $N\cdot r^{2}$ baja 1,60; 1,24; 1,08; 1,01; 0,97 hacia 0,94.
+\item La pendiente log-log, con el mismo ajuste de \ref{s:25.5} sobre estos cinco puntos, es 3,00 para $N\cdot r^{2}$, 2,90 para $r + k(N + \sigma )$ y 2,83 para el conteo exacto.
+\item La versión con conteos es T' $= \Theta (r + \sigma  +$ kN) (\ref{s:19.5}). Aquí $r + \sigma  +$ kN $= 7m(m + 1)$, o sea $\Theta (r^{2}) = \Theta (N\cdot r)$, así que la familia también alcanza la cota de \ref{s:19.5}. La pendiente de esa $T$ es 1,96.
+\item Por lo tanto, el cociente entre los tiempos de las dos versiones debe ser $\Theta (r)$.
+\end{itemize}
+
+\textbf{Qué se observa.}
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.128\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.134\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.265\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.078\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.142\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.247\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Algoritmo} & \textbf{Comparado con} & \textbf{Pendiente medida $\pm $ error estándar} & \textbf{$R^{2}$} & \textbf{Pendiente de $T$} & \textbf{Diferencia en errores estándar} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Básico & $N\cdot r^{2}$ & 2,68 $\pm $ 0,09 & 0,9963 & 3,00 & 3,4 \\
+Básico & $r + k(N + \sigma )$ & 2,68 $\pm $ 0,09 & 0,9963 & 2,90 & 2,3 \\
+Básico & conteo exacto & 2,68 $\pm $ 0,09 & 0,9963 & 2,83 & 1,5 \\
+Con conteos & $r + \sigma  +$ kN & 1,77 $\pm $ 0,07 & 0,9956 & 1,96 & 2,8 \\
+\end{longtable}
+}
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.080\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.212\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.190\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.274\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.240\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{$r$} & \textbf{Conteo exacto / $(N\cdot r^{2})$} & \textbf{Básico: ns / $(N\cdot r^{2})$} & \textbf{Básico: ns por operación exacta} & \textbf{Conteos: ns / ($r + \sigma  +$ kN)} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+16 & 1,60 & 7,69 & 4,80 & 59,5 \\
+32 & 1,24 & 4,20 & 3,38 & 47,3 \\
+64 & 1,08 & 3,47 & 3,20 & 36,7 \\
+128 & 1,01 & 2,96 & 2,93 & 33,1 \\
+256 & 0,97 & 3,03 & 3,12 & 36,7 \\
+\end{longtable}
+}
+
+\begin{itemize}
+\item El cociente del básico queda entre 2,96 y 7,69 ns. Baja hasta $r = 128$ y en $r = 256$ sube 3 \%.
+\item De $r = 16$ a $r = 128$ ese cociente se divide por 2,6. El conteo exacto explica un factor de 1,6; el otro factor de 1,6 es que cada operación contada sale más barata, de 4,80 a 2,93 ns.
+\item Las pendientes entre tamaños consecutivos son 2,13; 2,72; 2,77 y 3,04 en el básico, y 1,59; 1,59; 1,83 y 2,13 con conteos.
+\item Con conteos, el cociente baja de 59,5 a 33,1 ns y sube a 36,7 en $r = 256$.
+\item El básico tarda de 2,1 a 24 veces lo que tarda la versión con conteos. En los dos últimos pasos ese factor se multiplica por 1,92 y 1,87.
+\item Una segunda corrida de control, que no quedó en los CSV del proyecto, dio medianas a lo sumo 1,6 \% distintas en el básico y 11,1 \% con conteos, y pendientes 2,68 $\pm $ 0,09 y 1,78 $\pm $ 0,06. En ella los dos cocientes también suben en $r = 256$, cerca de 2 \% y 3 \%.
+\end{itemize}
+
+\textbf{Qué no se afirma.}
+
+\begin{itemize}
+\item Que el cociente esté acotado para todo $r$ no sale de las mediciones, sino de la deducción de \ref{s:19.3}. Cinco puntos solo dicen qué pasa entre $r = 16$ y 256.
+\item La medición no comprueba el exponente 3: la pendiente es 2,68. El conteo exacto explica solo una parte de la diferencia.
+\item No se identificó por qué cambia el costo por operación. Los costos fijos de cada llamada en los tamaños pequeños y la memoria en los grandes son hipótesis que no se midieron.
+\item No se afirma un valor límite en nanosegundos para ninguno de los dos cocientes.
+\item El factor de 24 es de esta familia. En las instancias aleatorias de \ref{s:19.3prom}, $k$ crece como $1{,}2\cdot \ln  r$ y no como $r$.
+\item Con cinco puntos, el error estándar solo es una referencia (\ref{s:25.5}).
+\end{itemize}
+
+\subsection{Cotas $H(\Delta )$ en P2 y en V1}\label{s:21}
+
+\subsubsection{P2: plan y resultados}\label{s:21.p2}
+
+En 2000 instancias aleatorias con $N \le  20$ y $r \le  10$, el voraz nunca superó $H(\Delta )\cdot \mathrm{OPT}$, y fue óptimo en el 91,2 \%. 17 de ellas, todas con $\Delta  = 2$, alcanzan la cota exactamente (sección \ref{s:34.6}). En una familia adversaria la razón crece sin límite, como $k/2$. Nada de esto demuestra la cota: la demostración es la de la sección \ref{s:20}.
+
+\begin{enumerate}
+\item \textbf{Generar} instancias factibles con semilla fija 2026: $N \in  \{5, 10, 15, 20\}$, $r \in  \{4, 6, 8, 10\}$ y 125 instancias por par.
+\item \textbf{Resolver} cada una con el voraz y con la fuerza bruta, que da OPT exacto.
+\item \textbf{Comparar} la razón $|\mathrm{voraz}|/\mathrm{OPT}$ con $H(\Delta )$ y $H(r)$, en fracciones exactas para que el redondeo no esconda una violación.
+\item \textbf{Buscar razones altas} con una familia construida a propósito, porque las instancias aleatorias casi nunca se acercan a la cota.
+\end{enumerate}
+
+\label{s:21.1}
+
+\subsubsection{P2: resultados con instancias aleatorias}\label{s:21.3}
+
+Primera instancia de cada par ($N$, $r$):
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}rrrrrrr@{}}
+\toprule
+\textbf{$N$} & \textbf{$r$} & \textbf{Voraz} & \textbf{OPT} & \textbf{Razón} & \textbf{$H(\Delta )$} & \textbf{$H(r)$} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+5 & 4 & 2 & 2 & 1,000 & 1,500 & 2,083 \\
+5 & 6 & 3 & 3 & 1,000 & 1,833 & 2,450 \\
+5 & 8 & 3 & 3 & 1,000 & 2,083 & 2,718 \\
+5 & 10 & 5 & 5 & 1,000 & 1,833 & 2,929 \\
+10 & 4 & 2 & 2 & 1,000 & 1,833 & 2,083 \\
+10 & 6 & 2 & 2 & 1,000 & 1,833 & 2,450 \\
+10 & 8 & 4 & 4 & 1,000 & 1,833 & 2,718 \\
+10 & 10 & 3 & 3 & 1,000 & 2,450 & 2,929 \\
+15 & 4 & 2 & 2 & 1,000 & 1,833 & 2,083 \\
+15 & 6 & 3 & 3 & 1,000 & 1,833 & 2,450 \\
+15 & 8 & 3 & 3 & 1,000 & 2,083 & 2,718 \\
+15 & 10 & 4 & 3 & 1,333 & 2,083 & 2,929 \\
+20 & 4 & 2 & 2 & 1,000 & 1,833 & 2,083 \\
+20 & 6 & 2 & 2 & 1,000 & 2,083 & 2,450 \\
+20 & 8 & 3 & 3 & 1,000 & 2,283 & 2,718 \\
+20 & 10 & 3 & 3 & 1,000 & 2,450 & 2,929 \\
+\end{longtable}
+}
+
+En las 2000 instancias:
+
+\begin{itemize}
+\item \textbf{No óptimo:} el voraz usó más candidatos que OPT en 175 (8,8 \%), y ninguna violó la cota.
+\item \textbf{Peor razón, 2,0:} $r = 8$, $S_{1} = \{1, 2, 3, 4\}$, $S_{2} = \{3, 4, 8\}$, $S_{3} = \{4, 7, 8\}$, $S_{4} = \{1, 2, 5, 8\}$ y $S_{5} = \{3, 4, 6, 7\}$. El voraz elige $S_{1}$, $S_{3}$, $S_{4}$ y $S_{5}$; el óptimo es $\{S_{4}, S_{5}\}$. Queda por debajo de $H(4) \approx  2{,}083$. Esta depende del desempate: en el paso 1, $S_{1}$, $S_{4}$ y $S_{5}$ empatan con 4.
+\item \textbf{La cota se alcanza:} $r = 4$, $S_{1} = \{2, 3\}$, $S_{2} = \{4\}$, $S_{3} = \{1, 3\}$, $S_{4} = \emptyset $ y $S_{5} = \{2, 4\}$. El voraz usa 3 y el óptimo 2 ($\{S_{3}, S_{5}\}$), así que la razón es $1{,}5 = H(2)$. Con $\Delta  = 2$, la cota no se puede mejorar. Este ejemplo también usa el desempate [D11]: en el paso 1, $S_{1}$, $S_{3}$ y $S_{5}$ empatan con 2, y si se eligiera $S_{3}$ el voraz tomaría después $S_{5}$ y usaría 2. La cota $H(\Delta )$ vale con cualquier desempate; que este ejemplo la alcance depende de [D11].
+\end{itemize}
+
+\subsubsection{P2: qué se concluye y qué no}\label{s:21.5}
+
+\textbf{Se concluye:}
+
+\begin{itemize}
+\item No apareció ningún contraejemplo. Si el código o la prueba de la sección \ref{s:20} tuvieran un error que afectara a estos casos, el experimento lo habría podido mostrar.
+\item La cota es exacta para $\Delta  = 2$, porque hay una instancia con razón igual a $H(2)$ con el desempate [D11].
+\item Ninguna constante sirve como factor de aproximación del voraz: la familia de \ref{s:21.4} hace crecer la razón como $\log  r$.
+\item Con este generador, el voraz casi siempre es óptimo (91,2 \%), y la peor razón observada es 2.
+\end{itemize}
+
+\textbf{No se concluye:}
+
+\begin{itemize}
+\item \textbf{Que la cota sea cierta.} 2000 instancias son una parte ínfima de todas las posibles. Lo que la garantiza es la demostración de la sección \ref{s:20}. Un experimento puede refutar una cota, pero no probarla.
+\item \textbf{Que el voraz sea casi óptimo en general.} El 91,2 \% depende del generador ($p = 0{,}3$, $N \le  20$, $r \le  10$). Con otra distribución, o con instancias diseñadas como la de \ref{s:21.4}, la razón es mucho peor.
+\item \textbf{Que la cota sea exacta para todo $\Delta $.} Solo se vio igualdad con $\Delta  = 2$. Para $\Delta $ mayor, la peor razón observada quedó por debajo de $H(\Delta )$.
+\item \textbf{Que el resultado no dependa del desempate.} La instancia de razón 2 depende de [D11], y la de razón 1,5 con $\Delta  = 2$ (\ref{s:21.3}) también; con otro desempate el voraz habría podido encontrar el óptimo.
+\end{itemize}
+
+\subsubsection{V1: diseño de la verificación y prueba previa}\label{s:26.5}
+
+\textbf{1. El generador.} \code{generar\_\allowbreak{}cobertura} no cambia; se le agregan pesos con la misma semilla. Se plantean cuatro distribuciones, aplicadas en la sección \ref{s:34}:
+
+\begin{itemize}
+\item \textbf{$a \equiv  1$.} Es el control: debe reproducir exactamente la tabla de la sección \ref{s:21}.
+\item \textbf{Independiente.} $a_{j}$ uniforme en $\{1, \dots , a_{\mathrm{max}}\}$.
+\item \textbf{Correlacionada.} $a_{j} = |S_{j}| +$ un entero uniforme en $\{0, 1, 2\}$. Las razones quedan cercanas entre sí, y es donde se espera que el voraz se equivoque más. Es una hipótesis que se contrasta en la sección \ref{s:34.7}.
+\item \textbf{Adversaria.} La familia de \ref{s:26.4}.
+\end{itemize}
+
+\textbf{3. La tabla.} Tiene las columnas $N$, $r$, $\Delta $, distribución, $a(C)$, $a^{*}$, razón $a(C)/a^{*}$ y $H(\Delta )$. Se agregan $k = |C|$ y $|C^{*}|$ para mostrar que costo y número de candidatos son medidas distintas.
+
+La razón ya no es una fracción de enteros pequeños. Hay que compararla con $H(\Delta )$ usando \code{fractions.Fraction}, porque en la familia adversaria con $r \ge  7$ la razón queda a menos de 0,01 de $H(\Delta )$ y un error de redondeo podría dar un falso «supera la cota».
+
+\textbf{4. Las pruebas.}
+
+\begin{itemize}
+\item Con $a \equiv  1$, el voraz ponderado devuelve el mismo $C$ que \code{voraz\_\allowbreak{}cobertura}.
+\item $a(C) \le  H(\Delta )\cdot a^{*}$ en todas las instancias.
+\item Los dos métodos de $a^{*}$ coinciden.
+\item En el JSON: voraz 25 y $a^{*} = 24$ (sección \ref{s:7}).
+\end{itemize}
+
+\textbf{5. Prueba previa.} Se comprueba en \code{pruebas\_\allowbreak{}ruta.py} (clase \code{PruebasSeccion26}). Usa 3000 instancias con $r \le  8$, $N \le  10$, $p = 0{,}4$ y semilla 2026, y tres distribuciones: $a \equiv  1$, a uniforme en $\{0, \dots , 20\}$ y $a = |S_{j}| + \{0, 1, 2\}$. La segunda admite $a = 0$, fuera de [D1], pero la prueba de \ref{s:26.4} lo cubre. La verificación con su propia tabla y otros parámetros es la de la sección \ref{s:34}.
+
+\begin{itemize}
+\item \textbf{Coincidencias.} Los dos métodos de $a^{*}$ coincidieron en todas las instancias. Con $a \equiv  1$, el voraz ponderado dio el mismo $C$ que \code{voraz\_\allowbreak{}cobertura}.
+\item \textbf{La cota.} Se cumplió en todas las instancias.
+\item \textbf{Las peores razones.} 1,5 con $a \equiv  1$, 1,8 con pesos uniformes y 2,0 con pesos correlacionados. Es una sola corrida, y no basta para afirmar que los pesos correlacionados son los más difíciles.
+\item \textbf{El JSON} ($N = 35$, $r = 12$, $\Delta  = 4$). El voraz elige los candidatos 1, 21, 23, 20 y 31, con costo 25. La DP da $a^{*} = 24$, igual que la sección \ref{s:7}.
+\end{itemize}
+
+\textbf{6. Qué se concluye y qué no.} Vale lo de la sección \ref{s:21}:
+
+\begin{itemize}
+\item No encontrar una razón mayor que $H(\Delta )$ es compatible con el teorema, pero no lo prueba.
+\item Las instancias aleatorias solo alcanzan $H(\Delta )$ con $\Delta  = 2$ (sección \ref{s:34.7}); no muestran el peor caso para $\Delta $ mayor.
+\item La familia de \ref{s:26.4} muestra que la cota se alcanza en el límite.
+\item La peor razón observada depende de cómo se generan los pesos, así que la tabla debe decir siempre qué distribución se usó.
+\end{itemize}
+
+\subsubsection{V1: verificación empírica de la cota con costos}\label{s:34}
+
+La prueba previa de \ref{s:26.5} queda convertida en un archivo del proyecto, \code{verificar\_\allowbreak{}cota\_\allowbreak{}ponderada.py}. Comprueba $a(C) \le  H(\Delta )\cdot a^{*}$, donde $C$ es la cobertura del voraz ponderado (\ref{s:26.2}). En la salida del script, $a^{*}$ se llama \code{OPT\_a}. Se corre con un solo comando:
+
+{\footnotesize
+\begin{alltt}
+python verificar_cota_ponderada.py
+\end{alltt}
+}
+
+\subsubsection{Qué instancias se usan}\label{s:34.1}
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.181\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.410\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.133\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.117\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.154\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{distribución} & \textbf{$a_{j}$} & \textbf{$N$} & \textbf{$r$} & \textbf{instancias} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+unitaria (control) & 1 & 5, 10, 15, 20 & 4, 6, 8, 10 & 2000 \\
+independiente & uniforme en $\{1, \dots , 10\}$ & 5, 10, 15, 18 & 4, 6, 8, 10 & 2000 \\
+correlacionada & $\text{máx}(1$, número de categorías de $S_{j} +$ uniforme en $\{0, 1, 2\}$) & 5, 10, 15, 18 & 4, 6, 8, 10 & 2000 \\
+adversaria & familia de \ref{s:26.4} & $r + 1$ & 3 a 10 & 8 \\
+\end{longtable}
+}
+
+\begin{itemize}
+\item En las tres aleatorias hay 125 instancias por cada par ($N$, $r$), $p = 0{,}3$ (como en la sección \ref{s:21}) y semilla 2026.
+\item Los $S_{j}$ salen de \code{generar\_\allowbreak{}cobertura}, en el mismo orden que en la sección \ref{s:21}. Los costos salen de otro generador, derivado de la semilla y del nombre de la distribución, así que agregar costos no cambia los $S_{j}$.
+\item Como $N$ es el bucle exterior, \textbf{las 1500 instancias con $N \le  15$ tienen los mismos $S_{j}$ en las tres distribuciones aleatorias}.
+\item El control llega a $N = 20$ porque así debe reproducir la sección \ref{s:21}. Las ponderadas llegan a $N = 18$.
+\item La familia adversaria no tiene azar: hay una instancia por cada $r$.
+\item Los parámetros no son los de la prueba previa de \ref{s:26.5} ($p = 0{,}4$, $N \le  10$, $r \le  8$ y costos en $\{0, \dots , 20\}$), así que las cifras de una y otra no se comparan.
+\end{itemize}
+
+\subsubsection{Cómo se calcula y qué se exige}\label{s:34.2}
+
+\begin{enumerate}
+\item El voraz es \code{voraz\_\allowbreak{}cobertura\_\allowbreak{}ponderada}.
+\item $a^{*}$ se calcula de dos formas y se exige que coincidan: recorriendo los $2^{N}$ subconjuntos de candidatos (\code{fuerza\_\allowbreak{}bruta\_\allowbreak{}cobertura\_\allowbreak{}ponderada}, nueva) y con la DP sobre máscaras de categorías (\code{cobertura\_\allowbreak{}min\_\allowbreak{}costo}).
+\item La razón $a(C)/a^{*}$ y $H(\Delta )$ son \code{fractions.Fraction}, y se exige razón $\le  H(\Delta )$ sin redondeos.
+\item Si algo no cuadra, el script se detiene con un \code{assert}.
+\end{enumerate}
+
+\textbf{Qué es $C^{*}$.} Entre las coberturas de costo $a^{*}$, la de menos candidatos y, entre esas, la primera en orden lexicográfico. Con $a_{j} = 1$ es la misma que devuelve \code{fuerza\_\allowbreak{}bruta\_\allowbreak{}cobertura}. Por eso $|C^{*}|$ no es el menor número de candidatos de cualquier cobertura: es el menor entre las más baratas.
+
+\textbf{Tiempo.} La corrida completa tardó entre 103 y 119 $s$ en cuatro corridas en este equipo. En una de ellas: unitaria 67 $s$, cada ponderada 19 $s$ y la adversaria menos de 0,1 $s$. Además imprime las tablas y escribe \code{cota\_\allowbreak{}ponderada.csv}, con 6008 filas.
+
+\subsubsection{Control: con $a_{j} = 1$ sale la sección \ref{s:21}}\label{s:34.3}
+
+\begin{itemize}
+\item Las tablas y el resumen del control son iguales a la salida de \code{verificar\_\allowbreak{}cota.py} (las 29 líneas coinciden): las 16 filas, 175 instancias no óptimas (8,8 \%), la peor razón 2,000 en la misma instancia, la mayor $\text{razón}/H(\Delta )$ sin ser óptimo (1,500 con $H(\Delta ) = 1{,}500$) y las cinco instancias adversarias de \ref{s:21.4}.
+\item En las 2000 instancias se exige además que el voraz ponderado devuelva la misma lista que \code{voraz\_\allowbreak{}cobertura}, y que $C^{*}$ sea la de \code{fuerza\_\allowbreak{}bruta\_\allowbreak{}cobertura}.
+\item En las adversarias de \ref{s:21.4} con $r = 30$, 62 y 126, la DP no se puede correr (usa arreglos de tamaño $2^{r}$). Ahí $a^{*}$ sale de un solo método. Esas cinco instancias no están entre las 6008.
+\item \code{verificar\_\allowbreak{}cota.py} solo cambió en que su resumen pasó a una función, para reutilizarlo. Su salida es la misma que antes.
+\end{itemize}
+
+\subsubsection{Primera instancia de cada par ($N$, $r$)}\label{s:34.4}
+
+{\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}rrrlrrrrrr@{}}
+\toprule
+\textbf{$N$} & \textbf{$r$} & \textbf{$\Delta $} & \textbf{distribución} & \textbf{$a(C)$} & \textbf{$a^{*}$} & \textbf{razón} & \textbf{$H(\Delta )$} & \textbf{$k$} & \textbf{$|C^{*}|$} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+5 & 4 & 2 & unitaria & 2 & 2 & 1,000 & 1,500 & 2 & 2 \\
+5 & 6 & 3 & unitaria & 3 & 3 & 1,000 & 1,833 & 3 & 3 \\
+5 & 8 & 4 & unitaria & 3 & 3 & 1,000 & 2,083 & 3 & 3 \\
+5 & 10 & 3 & unitaria & 5 & 5 & 1,000 & 1,833 & 5 & 5 \\
+10 & 4 & 3 & unitaria & 2 & 2 & 1,000 & 1,833 & 2 & 2 \\
+10 & 6 & 3 & unitaria & 2 & 2 & 1,000 & 1,833 & 2 & 2 \\
+10 & 8 & 3 & unitaria & 4 & 4 & 1,000 & 1,833 & 4 & 4 \\
+10 & 10 & 6 & unitaria & 3 & 3 & 1,000 & 2,450 & 3 & 3 \\
+15 & 4 & 3 & unitaria & 2 & 2 & 1,000 & 1,833 & 2 & 2 \\
+15 & 6 & 3 & unitaria & 3 & 3 & 1,000 & 1,833 & 3 & 3 \\
+15 & 8 & 4 & unitaria & 3 & 3 & 1,000 & 2,083 & 3 & 3 \\
+15 & 10 & 4 & unitaria & 4 & 3 & 1,333 & 2,083 & 4 & 3 \\
+20 & 4 & 3 & unitaria & 2 & 2 & 1,000 & 1,833 & 2 & 2 \\
+20 & 6 & 4 & unitaria & 2 & 2 & 1,000 & 2,083 & 2 & 2 \\
+20 & 8 & 5 & unitaria & 3 & 3 & 1,000 & 2,283 & 3 & 3 \\
+20 & 10 & 6 & unitaria & 3 & 3 & 1,000 & 2,450 & 3 & 3 \\
+5 & 4 & 2 & independiente & 3 & 3 & 1,000 & 1,500 & 2 & 2 \\
+5 & 6 & 3 & independiente & 16 & 16 & 1,000 & 1,833 & 3 & 3 \\
+5 & 8 & 4 & independiente & 14 & 14 & 1,000 & 2,083 & 3 & 3 \\
+5 & 10 & 3 & independiente & 27 & 27 & 1,000 & 1,833 & 5 & 5 \\
+10 & 4 & 3 & independiente & 8 & 7 & 1,143 & 1,833 & 3 & 2 \\
+10 & 6 & 3 & independiente & 13 & 12 & 1,083 & 1,833 & 3 & 2 \\
+10 & 8 & 3 & independiente & 23 & 21 & 1,095 & 1,833 & 6 & 4 \\
+10 & 10 & 6 & independiente & 10 & 10 & 1,000 & 2,450 & 3 & 3 \\
+15 & 4 & 3 & independiente & 4 & 4 & 1,000 & 1,833 & 3 & 3 \\
+15 & 6 & 3 & independiente & 9 & 9 & 1,000 & 1,833 & 3 & 3 \\
+15 & 8 & 4 & independiente & 10 & 9 & 1,111 & 2,083 & 4 & 3 \\
+15 & 10 & 4 & independiente & 11 & 10 & 1,100 & 2,083 & 5 & 4 \\
+18 & 4 & 3 & independiente & 2 & 2 & 1,000 & 1,833 & 2 & 2 \\
+18 & 6 & 3 & independiente & 8 & 8 & 1,000 & 1,833 & 4 & 4 \\
+18 & 8 & 4 & independiente & 7 & 6 & 1,167 & 2,083 & 4 & 3 \\
+18 & 10 & 5 & independiente & 13 & 12 & 1,083 & 2,283 & 4 & 4 \\
+5 & 4 & 2 & correlacionada & 6 & 5 & 1,200 & 1,500 & 3 & 2 \\
+5 & 6 & 3 & correlacionada & 14 & 11 & 1,273 & 1,833 & 4 & 3 \\
+5 & 8 & 4 & correlacionada & 13 & 13 & 1,000 & 2,083 & 3 & 3 \\
+5 & 10 & 3 & correlacionada & 19 & 19 & 1,000 & 1,833 & 5 & 5 \\
+10 & 4 & 3 & correlacionada & 4 & 4 & 1,000 & 1,833 & 2 & 2 \\
+10 & 6 & 3 & correlacionada & 11 & 9 & 1,222 & 1,833 & 4 & 2 \\
+10 & 8 & 3 & correlacionada & 13 & 12 & 1,083 & 1,833 & 5 & 4 \\
+10 & 10 & 6 & correlacionada & 20 & 16 & 1,250 & 2,450 & 4 & 3 \\
+15 & 4 & 3 & correlacionada & 4 & 4 & 1,000 & 1,833 & 3 & 3 \\
+15 & 6 & 3 & correlacionada & 11 & 9 & 1,222 & 1,833 & 4 & 3 \\
+15 & 8 & 4 & correlacionada & 14 & 11 & 1,273 & 2,083 & 6 & 5 \\
+15 & 10 & 4 & correlacionada & 14 & 12 & 1,167 & 2,083 & 4 & 3 \\
+18 & 4 & 3 & correlacionada & 8 & 6 & 1,333 & 1,833 & 3 & 2 \\
+18 & 6 & 3 & correlacionada & 8 & 7 & 1,143 & 1,833 & 5 & 4 \\
+18 & 8 & 4 & correlacionada & 14 & 11 & 1,273 & 2,083 & 5 & 3 \\
+18 & 10 & 5 & correlacionada & 17 & 17 & 1,000 & 2,283 & 5 & 3 \\
+\end{longtable}
+}
+
+\subsubsection{Familia ajustada de \ref{s:26.4}, generada por el script}\label{s:34.5}
+
+{\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}rrrlrrrrrr@{}}
+\toprule
+\textbf{$N$} & \textbf{$r$} & \textbf{$\Delta $} & \textbf{distribución} & \textbf{$a(C)$} & \textbf{$a^{*}$} & \textbf{razón} & \textbf{$H(\Delta )$} & \textbf{$k$} & \textbf{$|C^{*}|$} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+4 & 3 & 3 & adversaria & 11 & 7 & 1,571 & 1,833 & 3 & 1 \\
+5 & 4 & 4 & adversaria & 25 & 13 & 1,923 & 2,083 & 4 & 1 \\
+6 & 5 & 5 & adversaria & 137 & 61 & 2,246 & 2,283 & 5 & 1 \\
+7 & 6 & 6 & adversaria & 147 & 61 & 2,410 & 2,450 & 6 & 1 \\
+8 & 7 & 7 & adversaria & 1089 & 421 & 2,587 & 2,593 & 7 & 1 \\
+9 & 8 & 8 & adversaria & 2283 & 841 & 2,715 & 2,718 & 8 & 1 \\
+\end{longtable}
+}
+
+Los costos $a(C)$ y $a^{*}$ de las seis filas coinciden con los de \ref{s:26.4}. La distancia a la cota se deduce de allí, con $L = \mathrm{mcm}(1, \dots , r)$:
+
+\begin{enumerate}
+\item El voraz paga la suma de $L/i$ para $i$ de 1 a $r$, que es $L\cdot H(r)$.
+\item El óptimo es el candidato $R$, con $a^{*} = L + 1$.
+\item El mayor conjunto es $R$, así que $\Delta  = r$.
+\item Entonces ($a(C)/a^{*}$) / $H(\Delta ) = L/(L + 1) = 1 -$ 1/(L $+ 1$), que es menor que 1 y tiende a 1 cuando $r$ crece.
+\end{enumerate}
+
+Las pruebas comprueban la igualdad del paso 4 en fracciones para $r$ de 3 a 10. Con $r = 9$ y $r = 10$ es $L = 2520$ en los dos casos, y el cociente es 2520/2521.
+
+\subsubsection{Resumen por distribución}\label{s:34.6}
+
+Todas las instancias de cada distribución:
+
+{\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.148\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.126\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.094\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.073\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.083\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.126\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.126\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.094\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.062\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.062\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{distribución} & \textbf{instancias} & \textbf{no óptimas} & \textbf{razón media} & \textbf{razón máxima ($H(\Delta )$ de esa)} & \textbf{máx. $\text{razón}/H(\Delta )$ sin ser óptimo} & \textbf{máx. $\text{razón}/H(\Delta )$ con $\Delta  \ge  3$} & \textbf{no óptimas con razón $= H(\Delta )$} & \textbf{$k > |C^{*}|$} & \textbf{$k < |C^{*}|$} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+unitaria & 2000 & 175 & 1,034 & 2,000 (2,083) & 1,0000 & 0,9600 & 17 & 175 & 0 \\
+independiente & 2000 & 746 & 1,070 & 1,727 (2,083) & 0,9444 & 0,8864 & 0 & 800 & 1 \\
+correlacionada & 2000 & 1102 & 1,119 & 1,778 (2,283) & 1,0000 & 0,8182 & 1 & 1110 & 10 \\
+adversaria & 8 & 8 & 2,401 & 2,928 (2,929) & 0,9996 & 0,9996 & 0 & 8 & 0 \\
+\end{longtable}
+}
+
+Solo las 1500 instancias con $N \le  15$, que tienen los mismos $S_{j}$ en las tres distribuciones:
+
+{\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.148\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.126\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.094\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.073\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.083\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.126\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.126\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.094\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.062\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.062\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{distribución} & \textbf{instancias} & \textbf{no óptimas} & \textbf{razón media} & \textbf{razón máxima ($H(\Delta )$ de esa)} & \textbf{máx. $\text{razón}/H(\Delta )$ sin ser óptimo} & \textbf{máx. $\text{razón}/H(\Delta )$ con $\Delta  \ge  3$} & \textbf{no óptimas con razón $= H(\Delta )$} & \textbf{$k > |C^{*}|$} & \textbf{$k < |C^{*}|$} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+unitaria & 1500 & 126 & 1,033 & 2,000 (2,083) & 1,0000 & 0,9600 & 15 & 126 & 0 \\
+independiente & 1500 & 546 & 1,065 & 1,727 (2,083) & 0,8889 & 0,8864 & 0 & 579 & 1 \\
+correlacionada & 1500 & 766 & 1,109 & 1,778 (2,283) & 1,0000 & 0,8182 & 1 & 762 & 4 \\
+\end{longtable}
+}
+
+Peores instancias con costos:
+
+\begin{itemize}
+\item \textbf{Independiente}, razón 19/11 con $r = 6$: $S = \{4,6\}$, $\{2\}$, $\{1,2,3,5\}$, $\{4,5\}$, $\{2,3\}$; $a =$ (1, 9, 10, 4, 4). El voraz elige 1, 5, 4, 3 (costo 19) y el óptimo es $\{1, 3\}$ (costo 11).
+\item \textbf{Correlacionada}, razón 16/9 con $r = 8$: $S = \{1,2,4,5,8\}$, $\{6,7,8\}$, $\{2,5,8\}$, $\{2,7\}$, $\{7\}$, $\{2,5,6\}$, $\{2,3,5,7\}$, $\{5,8\}$, $\emptyset $, $\{1,3,4,7,8\}$; $a =$ (6, 5, 5, 3, 1, 4, 6, 4, 1, 5). El voraz elige 5, 1, 6, 10 (costo 16) y el óptimo es $\{6, 10\}$ (costo 9).
+\end{itemize}
+
+\subsubsection{Qué se concluye y qué no}\label{s:34.7}
+
+\textbf{Se concluye, para estas instancias:}
+
+\begin{itemize}
+\item Los dos métodos de $a^{*}$ coincidieron en las 6008. Ninguna violó $a(C) \le  H(\Delta )\cdot a^{*}$, lo que es compatible con el teorema de \ref{s:26.4}.
+\item Con los mismos $S_{j}$ (1500 instancias), el voraz no fue óptimo en 8,4 \% con costos unitarios, 36,4 \% con independientes y 51,1 \% con correlacionados. La razón media sube en el mismo orden: 1,033, 1,065 y 1,109.
+\item La hipótesis de \ref{s:26.5} (el voraz se equivoca más con costos correlacionados) se sostiene en frecuencia y en media, \textbf{pero no en el máximo}: la mayor razón aleatoria es la unitaria (2,000), por encima de la correlacionada (1,778) y la independiente (1,727).
+\item Algunas instancias aleatorias sí alcanzan $H(\Delta )$ exactamente: 17 unitarias y 1 correlacionada, todas con $\Delta  = 2$ (razón 3/2). Con $\Delta  \ge  3$ ninguna la alcanzó: los máximos de $\text{razón}/H(\Delta )$ son 0,96 (unitaria), 0,8864 (independiente) y 0,8182 (correlacionada).
+\item En la familia adversaria, el cociente $\text{razón}/H(\Delta )$ es $L/(L + 1)$, que tiende a 1.
+\item $k$ y $|C^{*}|$ miden cosas distintas. En 11 instancias ponderadas el voraz usó menos candidatos que $C^{*}$ y aun así pagó más.
+\end{itemize}
+
+\textbf{No se concluye:}
+
+\begin{itemize}
+\item Que la cota sea verdadera: no hallar violaciones no la demuestra. La demostración es la de \ref{s:26.4}.
+\item Que los costos correlacionados sean en general los más difíciles. Es una sola semilla, con $a_{\mathrm{max}} = 10$, $p = 0{,}3$ y $N \le  18$.
+\item Nada sobre el peor caso a partir de las instancias aleatorias, ni sobre otras distribuciones o tamaños. La peor razón depende de cómo se generan los costos, por eso cada tabla dice la distribución.
+\item Nada sobre cuál de los dos métodos de $a^{*}$ es más rápido: no se midieron por separado.
+\end{itemize}
+
+\subsection{V3: tiempos y calidad}\label{s:29.5}
+
+\textbf{Reglas} (las de \ref{s:24.2}): una instancia por algoritmo y tamaño, con semilla fija; solo se cronometra el algoritmo, con time.\code{perf\_\allowbreak{}counter} y el recolector apagado; 5 repeticiones y mediana. Python 3.14.8, Windows 11, Intel64 Family 6 Model 186. Se corre con python \code{medir\_\allowbreak{}ruta.py} dag y después python \code{graficar\_\allowbreak{}ruta.py}.
+
+\textbf{Exacto}, $m = 2n$:
+
+{\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.073\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.073\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.073\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.082\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.073\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.107\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.073\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.073\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.205\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.166\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{$n$} & \textbf{$m$} & \textbf{$B$} & \textbf{$F$} & \textbf{$F/2^{n}$} & \textbf{Tiempo ($s$)} & \textbf{$L^{*}$} & \textbf{$L_{h}$} & \textbf{$t$ / ($n\cdot 2^{n} + F(n+m)$) (ns)} & \textbf{$t$ / $(2^{n}(n+m))$ (ns)} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+10 & 20 & 39 & 149 & 14,6 \% & 0,0015 & 118 & 122 & 105,3 & 50,4 \\
+12 & 24 & 41 & 499 & 12,2 \% & 0,0065 & 161 & 164 & 96,7 & 44,0 \\
+14 & 28 & 50 & 1648 & 10,1 \% & 0,0273 & 142 & 149 & 91,5 & 39,7 \\
+16 & 32 & 53 & 5974 & 9,1 \% & 0,115 & 165 & 166 & 86,3 & 36,6 \\
+18 & 36 & 66 & 18 767 & 7,2 \% & 0,456 & 171 & 181 & 79,6 & 32,3 \\
+20 & 40 & 72 & 62 857 & 6,0 \% & 1,89 & 191 & 198 & 76,6 & 30,1 \\
+22 & 44 & 84 & 228 884 & 5,5 \% & 8,10 & 224 & 235 & 75,4 & 29,3 \\
+\end{longtable}
+}
+
+\textbf{Heurística}, $m = 2n$:
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}rrrrrr@{}}
+\toprule
+\textbf{$n$} & \textbf{$m$} & \textbf{$k$} & \textbf{Tiempo (ms)} & \textbf{$t$ / $((k+1)(n+m))$ (ns)} & \textbf{$t$ / $(n(n+m))$ (ns)} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+100 & 200 & 40 & 4,79 & 389 & 160 \\
+200 & 400 & 77 & 18,1 & 388 & 151 \\
+400 & 800 & 159 & 79,2 & 413 & 165 \\
+800 & 1600 & 307 & 317 & 428 & 165 \\
+1600 & 3200 & 626 & 1326 & 441 & 173 \\
+3200 & 6400 & 1250 & 5224 & 435 & 170 \\
+\end{longtable}
+}
+
+\textbf{RUTA-MÁS-LARGA} con $A = \emptyset $, $m = 3n$:
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}rrrrr@{}}
+\toprule
+\textbf{$n$} & \textbf{$m$} & \textbf{$n + m$} & \textbf{Tiempo (ms)} & \textbf{$t$ / $(n+m)$ (ns)} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1000 & 3000 & 4000 & 0,89 & 222 \\
+2000 & 6000 & 8000 & 1,56 & 195 \\
+4000 & 12 000 & 16 000 & 3,04 & 190 \\
+8000 & 24 000 & 32 000 & 6,83 & 213 \\
+16 000 & 48 000 & 64 000 & 13,9 & 217 \\
+32 000 & 96 000 & 128 000 & 35,5 & 277 \\
+\end{longtable}
+}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{figuras/g_dag}
+\caption{(g) Tiempos de V3: exacto, heurística y RUTA-MÁS-LARGA}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{figuras/h_dag_cocientes}
+\caption{(h) Cocientes tiempo sobre $T$ de V3}
+\end{figure}
+
+\textbf{Pendientes.} El exacto es $\log _{2} t$ por etapa; los otros dos, log-log frente a $n$ y frente a $n + m$. El control es una segunda corrida completa, que no quedó en los CSV del proyecto.
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.203\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.295\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.192\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.305\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Algoritmo} & \textbf{Medida $\pm $ error estándar} & \textbf{Control} & \textbf{Pendiente de $T$} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Exacto & 1,027 $\pm $ 0,003 & 1,030 $\pm $ 0,005 & 1,068, con $n\cdot 2^{n} + F(n+m)$ \\
+Heurística & 2,030 $\pm $ 0,011 & 2,021 $\pm $ 0,013 & 1,989, con $(k+1)(n+m)$ \\
+RUTA-MÁS-LARGA & 1,064 $\pm $ 0,041 & 1,081 $\pm $ 0,034 & 1,000, con $n + m$ \\
+\end{longtable}
+}
+
+\textbf{Qué se concluye y qué no: exacto.}
+
+\begin{itemize}
+\item El tiempo crece exponencialmente, algo más que el doble por etapa.
+\item El cociente con $n\cdot 2^{n} + F(n+m)$ \textbf{no es plano}: baja de 105 a 75 ns (máximo/mínimo 1,40; en el control, 1,35), y la pendiente medida queda lejos de 1,068.
+\item La mayor parte se explica porque esa $T$ da el mismo peso a sus dos términos y el conteo de \ref{s:29.2} no: (9,5n $+ 7)\cdot 2^{n}$ frente a $F(40n + 21m + 23)$. Al bajar $F/2^{n}$, el segundo término pasa del 55 \% al 32 \% del conteo. Con las constantes, el cociente va de 6,73 a 6,12 ns por operación contada (máximo/mínimo 1,11) y la pendiente del conteo es 1,039. El resto de la diferencia no se explica con estos datos.
+\item El cociente con $2^{n}(n+m)$ baja más (de 50 a 29 ns; pendiente de esa $T$, 1,094). La cota O se respeta.
+\item Como aquí $m = 2n$, las dos $T$ son $\Theta (n\cdot 2^{n})$: \textbf{este experimento no puede distinguirlas} asintóticamente.
+\item Tampoco confirma por sí solo el factor $n$: la pendiente 1,027 está entre la de $2^{n}$ (1) y la de $n\cdot 2^{n}$ en este rango (1,095).
+\item Uso práctico: de $n = 20$ a 22 el tiempo se multiplicó por 4,3. Extrapolando, serían del orden de 35 $s$ con $n = 24$ y 45 minutos con $n = 30$.
+\end{itemize}
+
+\textbf{Heurística.}
+
+\begin{itemize}
+\item La pendiente (2,03) indica un crecimiento cercano al cuadrático, que es lo que da $(k+1)(n+m)$ cuando $k$ crece como $n$.
+\item El cociente con $(k+1)(n+m)$ sube de 389 a 441 ns (máximo/mínimo 1,14) y la pendiente queda por encima de la de $T$ en 3,7 errores estándar (2,5 en el control). No se midió la causa.
+\item El cociente con $n(n+m)$ es igual de plano porque $k/n$ se mantuvo entre 0,38 y 0,40. El experimento \textbf{no distingue} $\Theta ((k+1)(n+m))$ de $n(n+m)$, ni ejercita el peor caso $k = n$.
+\end{itemize}
+
+\textbf{RUTA-MÁS-LARGA.}
+
+\begin{itemize}
+\item La pendiente está cerca de 1: a 1,6 errores estándar en la corrida principal y a 2,4 en el control.
+\item El exceso viene del último punto. Sin $n = 32$ 000 la pendiente es 1,007 $\pm $ 0,037.
+\item Con $n + m = 128$ 000 el costo por unidad sube cerca de un 30 \% respecto a 64 000, en las dos corridas. La memoria caché es una hipótesis que no se comprobó.
+\end{itemize}
+
+\textbf{Ruido.} Dentro de una corrida, la razón entre la repetición más lenta y la más rápida llegó a 1,51. Entre las dos corridas, las medianas difirieron a lo sumo 8 \% en el exacto, 21 \% en la heurística y 9 \% en RUTA-MÁS-LARGA.
+
+\textbf{Calidad: $L_{h}$ / $L^{*}$} en 200 instancias de \code{generar\_\allowbreak{}dag}, $n$ uniforme entre 10 y 14, $m = 2n$, semilla 2026 (python \code{comparar\_\allowbreak{}dag.py}; escribe \code{razones\_\allowbreak{}dag.csv}).
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}lrr@{}}
+\toprule
+\textbf{Razón} & \textbf{Instancias} & \textbf{\%} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 (óptima) & 48 & 24 \\
+(1; 1,02] & 26 & 13 \\
+(1,02; 1,05] & 72 & 36 \\
+(1,05; 1,10] & 52 & 26 \\
+(1,10; 1,20] & 2 & 1 \\
+$> 1{,}20$ & 0 & 0 \\
+\end{longtable}
+}
+
+Media 1,031, mediana 1,031 y máxima 1,107.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{figuras/i_dag_razones}
+\caption{(i) Distribución de $L$ heurística sobre $L$ óptima}
+\end{figure}
+
+\begin{itemize}
+\item Se concluye que en estas 200 instancias la heurística nunca superó al óptimo en más del 11 \%, y solo fue óptima en el 24 \%.
+\item La razón de duraciones se ve cercana a 1 en parte porque $L$ no puede bajar de $L(V)$. De la reducción óptima, ($L(\emptyset ) - L_{h})/(L(\emptyset ) - L^{*}$), logró en promedio 0,84, y en el peor caso 0,42.
+\item No se concluye ninguna garantía: \ref{s:29.3} muestra que la razón no está acotada. Las cifras valen para esta familia (valores como los del JSON, $m = 2n$, $n \le  14$, una semilla).
+\end{itemize}
+
+\subsection{V2: pérdida en el JSON y en instancias sintéticas}\label{s:31}
+
+\subsubsection{El barrido en el JSON}\label{s:31.barrido}
+
+Aquí se mide en la instancia del JSON la pérdida definida en \ref{s:30.1}. Es una sola instancia y no se miden tiempos.
+
+\subsubsection{JSON: qué se calcula}\label{s:31.1}
+
+\begin{itemize}
+\item \textbf{Presupuestos:} $B_{c} = a^{*}$, $a^{*} + 1$, \ldots{}, $\Sigma c_{i} + W$. Con $a^{*} = 24$ y $W = 25$ son los 226 valores de 24 a 249. El rango pedido terminaba en $\Sigma c_{i} + a^{*} = 248$; se agrega 249 porque con $W > a^{*}$ H1 solo puede acelerar todas las etapas desde $\Sigma c_{i} + W$.
+\item \textbf{Exacto:} $F[B_{c} - a^{*}]$.
+\item \textbf{H1:} voraz de cobertura y después la DP, $F[B_{c} - W]$.
+\item \textbf{Razón:} la misma cobertura voraz y después la heurística de la razón con presupuesto $B_{c} - W$.
+\item \textbf{Cota:} $F[B_{c} - a^{*}] - F[\text{máx}(0, B_{c} - \bar{W})]$ (\ref{s:30.2}). Desde $B_{c} = 50$ coincide con la del teorema.
+\end{itemize}
+
+Las dos coberturas y la fila $F$ se calculan una sola vez, con $F$ hasta $\Sigma c_{i} + W$. Cada presupuesto solo lee dos o tres posiciones de $F$; la heurística de la razón sí se ejecuta en cada uno.
+
+Datos de la instancia: el voraz toma los candidatos 1, 21, 23, 20 y 31, en ese orden. $a^{*} = 24$, $W = 25$, $\Delta  = 4$, $\bar{W} = 50$, $\Sigma c_{i} = 224$ y $\Sigma d_{i} = 165$.
+
+\subsubsection{JSON: resultados}\label{s:31.2}
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.145\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.099\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.166\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.166\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.145\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.099\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.176\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{$B_{c}$} & \textbf{Exacto} & \textbf{H1} & \textbf{Razón} & \textbf{Pérdida H1} & \textbf{Cota} & \textbf{Pérdida razón} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+24 & 0 & sin solución & sin solución & — & — & — \\
+25 & 0 & 0 & 0 & 0 & 0 & 0 \\
+29 & 4 & 0 & 0 & 4 & 4 & 4 \\
+49 & 19 & 18 & 17 & 1 & 19 & 2 \\
+50 & 20 & 19 & 17 & 1 & 20 & 3 \\
+75 & 39 & 38 & 38 & 1 & 20 & 1 \\
+100 (JSON) & 58 & 57 & 55 & 1 & 20 & 3 \\
+150 & 95 & 94 & 91 & 1 & 19 & 4 \\
+200 & 131 & 131 & 131 & 0 & 18 & 0 \\
+248 & 165 & 161 & 161 & 4 & 18 & 4 \\
+249 & 165 & 165 & 165 & 0 & 17 & 0 \\
+\end{longtable}
+}
+
+Resumen sobre los 225 presupuestos con solución (25 a 249). La tabla completa está en \code{barrido\_\allowbreak{}v2\_\allowbreak{}json.csv}.
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.216\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.088\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.088\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.092\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.294\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.217\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Medida} & \textbf{Suma} & \textbf{Media} & \textbf{Máximo} & \textbf{Dónde está el máximo} & \textbf{Presupuestos en cero} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Pérdida de H1 & 165 & 0,73 & 4 & $B_{c} = 29$ y 248 & 66 \\
+Pérdida con la razón & 359 & 1,60 & 4 & 20 presupuestos, el primero 29 & 47 \\
+Cota & 4070 & 18,09 & 23 & $B_{c} = 54$ & 4 (25 a 28) \\
+\end{longtable}
+}
+
+La pérdida de H1 vale 0 en 66 presupuestos, 1 en 157 y 4 en 2. Con la razón vale 0 en 47, 1 en 75, 2 en 45, 3 en 38 y 4 en 20.
+
+Por rangos. La pérdida relativa es pérdida / exacto y se promedia donde el exacto es positivo (en el primer rango, 21 de los 25 presupuestos):
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.088\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.165\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.140\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.199\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.118\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.177\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.109\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{$B_{c}$} & \textbf{Presupuestos} & \textbf{H1: media / máx.} & \textbf{H1 relativa: media / máx.} & \textbf{Razón: media} & \textbf{Razón relativa: media} & \textbf{Cota: media} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+25–49 & 25 & 0,76 / 4 & 11,7 \% / 100 \% & 0,88 & 12,6 \% & 9,48 \\
+50–99 & 50 & 0,76 / 1 & 2,16 \% / 5,00 \% & 1,70 & 4,89 \% & 19,96 \\
+100–149 & 50 & 0,74 / 1 & 0,99 \% / 1,72 \% & 1,84 & 2,49 \% & 19,46 \\
+150–199 & 50 & 0,74 / 1 & 0,66 \% / 1,05 \% & 1,74 & 1,54 \% & 19,08 \\
+200–249 & 50 & 0,68 / 4 & 0,46 \% / 2,42 \% & 1,46 & 1,00 \% & 18,16 \\
+\end{longtable}
+}
+
+\subsubsection{JSON: la gráfica}\label{s:31.3}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{figuras/j_v2_perdida}
+\caption{(j) Pérdida de reducción frente a $B_{c}$ en el JSON: cota teórica, pérdida de H1 y pérdida con la heurística de la razón}
+\end{figure}
+
+Arriba, la cota frente a la pérdida real de H1. En el medio y abajo, las pérdidas en su propia escala. La franja gris es $B_{c} < a^{*}$ (infactible) y la rayada es $B_{c} = 24$ (factible, pero H1 no encuentra solución).
+
+\subsubsection{JSON: la suma de las pérdidas}\label{s:31.4}
+
+En el barrido, la suma de las pérdidas de H1 dio exactamente $\Sigma d_{i} = 165$. Se explica por una identidad válida en cualquier instancia factible:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\sum_{B_c=W}^{\Sigma c+W}\text{pérdida}(B_c)\;=\;\sum_{k=0}^{W-a^*-1}\big(\Sigma d-F[k]\big)\;\le\;(W-a^*)\,\Sigma d
+$}
+\]
+
+\textbf{Prueba.} Se escribe $u = B_{c} - W$, que recorre 0, \ldots{}, $\Sigma c_{i}$. La pérdida es $F[u + (W - a^{*})] - F[u]$. Al sumar y desplazar el índice del primer término:
+
+\[
+\adjustbox{max width=\linewidth}{$\displaystyle
+\sum_{u=0}^{\Sigma c}F[u+W-a^*]-\sum_{u=0}^{\Sigma c}F[u]\;=\;\sum_{v=\Sigma c+1}^{\Sigma c+W-a^*}F[v]\;-\;\sum_{v=0}^{W-a^*-1}F[v]
+$}
+\]
+
+Para $v > \Sigma c_{i}$ caben todas las etapas, así que $F[v] = \Sigma d_{i}$. El primer sumando vale ($W - a^{*})\cdot \Sigma d_{i}$, y al restar el segundo queda la identidad. La desigualdad sale de $F \ge  0$. $\blacksquare $
+
+Como son $\Sigma c_{i} + 1$ presupuestos, la pérdida media en ese rango es a lo sumo ($W - a^{*})\cdot \Sigma d_{i}$ / ($\Sigma c_{i} + 1$). En el JSON, $W - a^{*} = 1$ y $F[0] = 0$, de modo que la suma es 165 y la media 165/225 $= 0{,}733$. La identidad necesita llegar hasta $\Sigma c_{i} + W$, y por eso importa el presupuesto 249. Extender el barrido más allá solo agrega ceros y baja la media.
+
+\subsubsection{JSON: análisis}\label{s:31.5}
+
+En el JSON el voraz gasta una sola unidad de más ($W - a^{*} = 1$), así que la pérdida de H1 es $F[b] - F[b-1]$, con $b = B_{c} - 24$: lo que vale la unidad $b$ del presupuesto de aceleración. Casi siempre es 0 o 1. Los dos máximos tienen una causa concreta. En $B_{c} = 29$, $F[5] - F[4] = 4 - 0$, porque con 4 unidades todavía no cabe ninguna etapa y con 5 ya cabe la etapa 3 (costo 5, reducción 4); allí se pierde el 100 \% del óptimo. En $B_{c} = 248$, $F[224] - F[223] = 165 - 161$, porque faltar una unidad para pagar todo obliga a dejar por fuera una etapa, y la menor reducción es 4. En términos absolutos, la media por rangos se mantiene entre 0,68 y 0,76; en términos relativos la media baja de 11,7 \% a 0,46 \% porque el óptimo crece. La cota suma 4070 frente a 165, unas 25 veces más, porque compara con una ventana de $\bar{W} - a^{*} = 26$ unidades cuando la real es de 1. Solo se alcanza con pérdida positiva en $B_{c} = 29$, por debajo de 50. La heurística de la razón pierde 359 en total, y como pérdida $=$ (exacto $-$ H1) $+$ (H1 $-$ razón), esa suma se parte en 165 por la cobertura voraz y 194 por cambiar la DP por la razón. En este JSON pesa más la parte de la mochila que la de la cobertura. La razón nunca supera a H1, como debe ser porque la DP es óptima, y la iguala en 121 de los 225 presupuestos.
+
+\subsubsection{JSON: qué se concluye y qué no}\label{s:31.6}
+
+\textbf{Se concluye, para esta instancia:}
+
+\begin{itemize}
+\item H1 pierde a lo sumo 4 unidades de reducción y 0,73 en promedio sobre los presupuestos 25 a 249.
+\item Hay un solo presupuesto factible en el que H1 no encuentra solución, $B_{c} = 24$. Allí el óptimo es auditar sin acelerar nada (reducción 0).
+\item En $B_{c} = 100$ se obtiene 58, 57 y 55 (exacto, H1 y razón).
+\end{itemize}
+
+\textbf{No se concluye:}
+
+\begin{itemize}
+\item Que el voraz de cobertura pierda poco en general. $W - a^{*} = 1$ es un rasgo de este JSON; las instancias sintéticas están en la sección \ref{s:32}.
+\item Que la pérdida relativa sea pequeña. Puede ser del 100 \%, aquí en $B_{c} = 29$ y, con $d$ tan grande como se quiera, en \ref{s:30.5}.
+\item Que la cota sea siempre holgada. En el ejemplo de \ref{s:30.5} se alcanza.
+\item Nada sobre el tiempo del exacto, que está en la sección \ref{s:33}.
+\end{itemize}
+
+\subsubsection{Instancias sintéticas}\label{s:32}
+
+Aquí se repite la medición de la pérdida en instancias generadas al azar y en la familia adversaria de \ref{s:26.4}. No se miden tiempos.
+
+\subsubsection{Sintéticas: diseño}\label{s:32.1}
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.411\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.584\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Elemento} & \textbf{Valor} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Instancias & 100 por distribución de costos, 300 en total \\
+Etapas & \code{generar\_\allowbreak{}cadena} con $n = 20$, modo «correlada» [D15] \\
+Cobertura independiente y correlacionada & $N = 40$, $r = 12$, $p = 0{,}23$ (\code{generar\_\allowbreak{}cobertura}) \\
+Costos independientes & $a_{j}$ entero uniforme en 1..10 \\
+Costos correlacionados & $a_{j} = \text{máx}(1, |S_{j}| +$ uniforme en $\{0, 1, 2\}$) \\
+Familia adversaria (\ref{s:26.4}) & $r = 6$: unitarios de costo 60, 30, 20, 15, 12, 10 y $R$ de costo 61 \\
+Presupuestos & $B_{c} = \lfloor p\cdot (\Sigma c_{i} + W)$ / $100\rfloor $, con $p = 10$, 20, \ldots{}, 100 \\
+Semilla & 2026 \\
+\end{longtable}
+}
+
+\begin{itemize}
+\item Las mismas 100 cadenas de etapas se usan en las tres distribuciones, y los mismos $S_{j}$ en la independiente y la correlacionada. Así las diferencias vienen de los costos de auditoría y no del azar de las etapas.
+\item El máximo con 1 en los correlacionados respeta [D1]; solo cambia candidatos con $S_{j}$ vacío, que ningún algoritmo elige.
+\item $r = 6$ en la adversaria porque con $r = 12$ los costos de auditoría serían de miles y taparían por completo los de las etapas.
+\item Cada caso (instancia, $p$) queda en uno de tres estados: \textbf{infactible} ($B_{c} < a^{*}$), \textbf{sin solución} ($a^{*} \le  B_{c} < W$) o \textbf{con solución} ($B_{c} \ge  W$). La pérdida solo se promedia en el tercero (\ref{s:30.3}). La pérdida relativa es pérdida / exacto, donde el exacto es positivo.
+\end{itemize}
+
+\subsubsection{Sintéticas: la garantía $W \le  H(\Delta )\cdot a^{*}$}\label{s:32.2}
+
+Se cumplió en las 300 instancias, como $W \le  \lfloor H(\Delta )\cdot a^{*}\rfloor $, y en ninguna hubo igualdad. El código lo exige en cada fila, junto con $0 \le $ pérdida $\le $ cota. Esto es una comprobación, no una prueba: la prueba es la de \ref{s:26.4}.
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.165\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.076\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.067\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.165\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.182\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.165\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.176\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Distribución} & \textbf{$a^{*}$} & \textbf{$\Delta $} & \textbf{$W$ / $a^{*}$: media / máx.} & \textbf{Máx. de ($W$ / $a^{*}$) / $H(\Delta )$} & \textbf{$W - a^{*}$: media / máx.} & \textbf{Instancias con $W = a^{*}$} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Independiente & 4 a 19 & 4 a 9 & 1,10 / 1,44 & 0,58 & 0,96 / 4 & 46 \\
+Correlacionada & 12 a 16 & 4 a 9 & 1,18 / 1,54 & 0,63 & 2,37 / 7 & 8 \\
+Adversaria & 61 & 6 & 2,41 / 2,41 & 0,98 & 86 / 86 & 0 \\
+\end{longtable}
+}
+
+\subsubsection{Sintéticas: resultados}\label{s:32.3}
+
+Todos los presupuestos juntos, 1000 casos por distribución:
+
+{\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.128\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.118\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.090\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.090\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.081\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.081\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.081\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.090\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.090\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.081\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.063\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Distribución} & \textbf{Infactibles} & \textbf{Sin solución} & \textbf{Con solución} & \textbf{Pérdida media} & \textbf{Pérdida máx.} & \textbf{Con pérdida 0} & \textbf{Relativa media} & \textbf{Relativa máx.} & \textbf{Pérdida media con la razón} & \textbf{Cota media} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Independiente & 0 & 1 & 999 & 0,66 & 4 & 561 & 1,85 \% & 100 \% & 1,65 & 9,74 \\
+Correlacionada & 0 & 0 & 1000 & 1,62 & 9 & 239 & 5,44 \% & 100 \% & 2,60 & 13,35 \\
+Adversaria & 100 & 248 & 652 & 46,15 & 71 & 100 & 40,19 \% & 100 \% & 47,08 & 47,96 \\
+\end{longtable}
+}
+
+Estos promedios incluyen $p = 100$ \%, donde la pérdida es 0 por construcción (\ref{s:30.4}).
+
+Por presupuesto, coberturas aleatorias. No hubo casos infactibles, y solo uno sin solución (independiente, $p = 10$ \%, donde el óptimo era 0):
+
+{\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.052\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.095\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.095\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.136\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.132\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.105\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.105\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.140\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.136\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{$p$} & \textbf{Indep.: media} & \textbf{Indep.: máx.} & \textbf{Indep.: relativa media} & \textbf{Indep.: relativa máx.} & \textbf{Correl.: media} & \textbf{Correl.: máx.} & \textbf{Correl.: relativa media} & \textbf{Correl.: relativa máx.} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+10 \% & 0,93 & 4 & 10,26 \% & 100 \% & 2,27 & 9 & 32,83 \% & 100 \% \\
+20 \% & 0,74 & 3 & 2,61 \% & 10,71 \% & 1,84 & 5 & 7,00 \% & 18,52 \% \\
+30 \% & 0,75 & 3 & 1,61 \% & 6,38 \% & 1,87 & 5 & 4,19 \% & 11,11 \% \\
+40 \% & 0,71 & 3 & 1,11 \% & 4,69 \% & 1,79 & 6 & 2,86 \% & 9,38 \% \\
+50 \% & 0,74 & 3 & 0,90 \% & 3,80 \% & 1,79 & 5 & 2,22 \% & 6,17 \% \\
+60 \% & 0,69 & 3 & 0,70 \% & 2,94 \% & 1,72 & 5 & 1,76 \% & 5,10 \% \\
+70 \% & 0,65 & 3 & 0,56 \% & 2,50 \% & 1,64 & 5 & 1,43 \% & 4,39 \% \\
+80 \% & 0,69 & 3 & 0,52 \% & 2,14 \% & 1,62 & 5 & 1,24 \% & 3,82 \% \\
+90 \% & 0,70 & 4 & 0,47 \% & 2,38 \% & 1,62 & 5 & 1,10 \% & 3,42 \% \\
+100 \% & 0 & 0 & 0 \% & 0 \% & 0 & 0 & 0 \% & 0 \% \\
+\end{longtable}
+}
+
+Familia adversaria. «Óptimo dejado» es la reducción del exacto en los casos sin solución:
+
+{\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.057\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.138\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.105\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.162\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.105\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.105\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.101\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.113\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.109\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{$p$} & \textbf{Infactibles} & \textbf{Sin solución} & \textbf{Óptimo dejado: media / máx.} & \textbf{Con solución} & \textbf{Pérdida media} & \textbf{Pérdida máx.} & \textbf{Relativa media} & \textbf{Relativa máx.} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+10 \% & 100 & 0 & — & 0 & — & — & — & — \\
+20 \% & 0 & 100 & 9,24 / 18 & 0 & — & — & — & — \\
+30 \% & 0 & 100 & 38,35 / 51 & 0 & — & — & — & — \\
+40 \% & 0 & 48 & 62,04 / 67 & 52 & 67,81 & 71 & 96,52 \% & 100 \% \\
+50 \% & 0 & 0 & — & 100 & 65,06 & 68 & 69,69 \% & 82,50 \% \\
+60 \% & 0 & 0 & — & 100 & 63,06 & 66 & 52,77 \% & 62,14 \% \\
+70 \% & 0 & 0 & — & 100 & 61,01 & 63 & 42,10 \% & 49,61 \% \\
+80 \% & 0 & 0 & — & 100 & 51,20 & 61 & 31,63 \% & 34,56 \% \\
+90 \% & 0 & 0 & — & 100 & 25,34 & 31 & 15,65 \% & 17,01 \% \\
+100 \% & 0 & 0 & — & 100 & 0 & 0 & 0 \% & 0 \% \\
+\end{longtable}
+}
+
+\subsubsection{Sintéticas: análisis}\label{s:32.4}
+
+\textbf{Lo que manda es la brecha del voraz.} De 10 \% a 90 \%, la pérdida media es 0,73 (independiente), 1,80 (correlacionada) y 54,52 (adversaria), y la brecha media $W - a^{*}$ de esos casos es 0,96, 2,37 y 86. El cociente entre las sumas de pérdidas y de brechas es 0,77, 0,76 y 0,63. En las dos primeras queda cerca de $\Sigma d_{i}$ / $\Sigma c_{i}$, que en promedio es 0,74: cada unidad gastada de más en auditoría deja de comprar aproximadamente esa reducción. En la adversaria es menor porque con $p = 80$ \% y 90 \% el exacto ya acelera todas las etapas en las 100 instancias, y no puede ganar más.
+
+\textbf{Correlacionada frente a independiente.} Los costos correlacionados pierden más en esta muestra: la brecha media es mayor y hay 8 instancias con $W = a^{*}$ frente a 46. La razón $W$ / $a^{*}$, que no depende de la escala de los costos, también es mayor: 1,18 frente a 1,10 en promedio y 1,54 frente a 1,44 en el peor caso. Esto apoya, para estos parámetros, la hipótesis de \ref{s:26.5}.
+
+\textbf{Absoluto y relativo.} En las coberturas aleatorias, entre 20 \% y 90 \% la pérdida media casi no cambia con el presupuesto, mientras la relativa cae porque el óptimo crece. Con $p = 10$ \% se pierde más, en media relativa 10 \% y 33 \%, y hay casos del 100 \%.
+
+\textbf{Familia adversaria.} El voraz paga 147 en lugar de 61. En los 900 casos factibles, 248 no tienen solución con H1, y allí se dejan hasta 67 unidades de reducción. La cota queda ajustada: media 47,96 frente a una pérdida de 46,15.
+
+\textbf{Holgura de la cota.} En las coberturas aleatorias la cota media es 8 a 15 veces la pérdida media. Se alcanzó con pérdida positiva en 1 caso independiente y 15 correlacionados, y en 35 adversarios.
+
+\subsubsection{Sintéticas: qué se concluye y qué no}\label{s:32.5}
+
+\textbf{Se concluye, para estos generadores y parámetros:}
+
+\begin{itemize}
+\item En las coberturas aleatorias la pérdida es pequeña en términos absolutos (media total menor que 2 y máximo 9), pero puede ser todo el óptimo cuando el presupuesto es bajo.
+\item La pérdida depende de la distribución de los costos de auditoría: con las mismas etapas, cambia de 0,66 a 46,15 en promedio.
+\item H1 se queda sin solución casi nunca en las coberturas aleatorias (1 de 2000) y a menudo en la adversaria (248 de 900 casos factibles).
+\end{itemize}
+
+\textbf{No se concluye:}
+
+\begin{itemize}
+\item Que el voraz pierda poco en cualquier instancia. En las aleatorias, $W$ / $a^{*}$ nunca pasó del 63 \% de $H(\Delta )$; la familia adversaria muestra lo que ellas no.
+\item Nada sobre otros $N$, $r$, $p$ o rangos de costo. En particular, el tamaño de la pérdida frente al óptimo depende de la escala de $a_{j}$ frente a $c_{i}$.
+\item Que las medias de distribuciones distintas se comparen caso a caso en $p$. $B_{c}$ depende de $W$, así que un mismo $p$ da presupuestos diferentes.
+\item Que el promedio con $p = 40$ \% en la adversaria represente a las 100 instancias: son las 52 con $\Sigma c_{i}$ más grande.
+\end{itemize}
+
+\subsection{V2: tiempo del exacto}\label{s:33}
+
+Aquí se mide el tiempo de \code{v2\_\allowbreak{}exacto} y se compara con la función de \ref{s:27.4}, $T = \Theta (2^{r} + \sigma  + \alpha N + n(B_{c} - a^{*} + 1))$.
+
+La forma de medir está en la sección \ref{s:33.2}.
+
+\subsubsection{Qué predice la teoría}\label{s:33.1}
+
+Se separan los dos grupos de términos: $K = 2^{r} + \sigma  + \alpha N$, de la DP sobre máscaras, y $D = n(B_{c} - a^{*} + 1)$, de la DP de P1.
+
+\begin{itemize}
+\item \textbf{El cociente $t$ / $K$} solo puede quedar acotado si $D = O(K)$. En un barrido de $B_{c}$ con $r$ fijo, $K$ no cambia y $D$ crece, así que $t$ / $K$ tiene que crecer.
+\item \textbf{El cociente $t$ / ($K + D$):} si una unidad de $K$ cuesta $c_{K}$ y una de $D$ cuesta $c_{D}$, entonces $t \approx  c_{K}\cdot K + c_{D}\cdot D$ y el cociente queda entre $c_{K}$ y $c_{D}$, como exige $\Theta $.
+\item \textbf{La pendiente de $\log _{2} t$ frente a $r$} vale 1 solo si $\alpha  = \Theta (2^{r})$ y $K$ domina a $D$. Si $\alpha $ crece más despacio que $2^{r}$, la pendiente es menor.
+\end{itemize}
+
+\subsubsection{Barrido de $r$}\label{s:33.3}
+
+Coberturas aleatorias. Los cocientes están en ns por unidad:
+
+{\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.078\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.078\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.087\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.122\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.122\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.177\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.078\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.122\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.131\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{$r$} & \textbf{$\alpha $} & \textbf{$\alpha $ / $2^{r}$} & \textbf{$D$ / ($K + D$)} & \textbf{Exacto (ms)} & \textbf{Solo máscaras (ms)} & \textbf{$t$ / $K$} & \textbf{$t$ / ($K + D$)} & \textbf{Máscaras / $K$} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+8 & 248 & 0,97 & 0,49 & 1,57 & 0,48 & 152,9 & 78,8 & 46,3 \\
+10 & 832 & 0,81 & 0,22 & 3,04 & 1,94 & 88,4 & 68,7 & 56,5 \\
+12 & 2128 & 0,52 & 0,10 & 6,13 & 5,04 & 68,6 & 61,9 & 56,4 \\
+14 & 5128 & 0,31 & 0,04 & 13,23 & 12,31 & 59,7 & 57,3 & 55,5 \\
+16 & 14 117 & 0,22 & 0,02 & 36,52 & 35,08 & 57,9 & 57,1 & 55,6 \\
+18 & 23 313 & 0,09 & 0,01 & 64,89 & 62,70 & 54,3 & 53,9 & 52,5 \\
+\end{longtable}
+}
+
+Con los $r$ unitarios ($\alpha  = 2^{r}$):
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.084\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.095\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.133\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.133\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.192\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.084\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.133\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.142\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{$r$} & \textbf{$\alpha $} & \textbf{$D$ / ($K + D$)} & \textbf{Exacto (ms)} & \textbf{Solo máscaras (ms)} & \textbf{$t$ / $K$} & \textbf{$t$ / ($K + D$)} & \textbf{Máscaras / $K$} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+8 & 256 & 0,48 & 1,53 & 0,48 & 145,1 & 75,8 & 45,8 \\
+10 & 1024 & 0,19 & 3,36 & 2,30 & 80,0 & 65,2 & 54,7 \\
+12 & 4096 & 0,05 & 10,52 & 9,75 & 62,6 & 59,4 & 58,1 \\
+14 & 16 384 & 0,01 & 41,10 & 39,50 & 61,2 & 60,3 & 58,8 \\
+16 & 65 536 & 0,00 & 158,2 & 149,4 & 58,9 & 58,7 & 55,6 \\
+18 & 262 144 & 0,00 & 609,5 & 600,4 & 56,7 & 56,7 & 55,9 \\
+\end{longtable}
+}
+
+Pendiente de $\log _{2}$ por unidad de $r$ (mínimos cuadrados, con su error estándar):
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.174\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.154\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.174\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.098\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.164\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.232\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Serie} & \textbf{Exacto} & \textbf{Solo máscaras} & \textbf{$\log _{2} K$} & \textbf{$\log _{2}$ ($K + D$)} & \textbf{Exacto, solo $r \ge  12$} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+aleatoria & 0,55 $\pm $ 0,02 & 0,70 $\pm $ 0,04 & 0,69 & 0,61 & 0,58 $\pm $ 0,04 \\
+\code{con\_\allowbreak{}unitarios} & 0,88 $\pm $ 0,04 & 1,02 $\pm $ 0,01 & 1,00 & 0,92 & 0,976 $\pm $ 0,002 \\
+\end{longtable}
+}
+
+En la primera corrida el exacto dio 0,55 y 0,88, y la fase de máscaras 0,69 y 1,02.
+
+\subsubsection{Barrido de $B_{c}$}\label{s:33.4}
+
+Con $r = 12$, $K = 89$ 326 en todos los puntos y $D$ va de 9700 a 159 700.
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}rrrrrr@{}}
+\toprule
+\textbf{$B_{c}$} & \textbf{Exacto (ms)} & \textbf{Solo máscaras (ms)} & \textbf{$t$ / $K$} & \textbf{$t$ / ($K + D$)} & \textbf{Máscaras / $K$} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+200 & 6,22 & 5,18 & 69,7 & 62,8 & 58,0 \\
+400 & 7,80 & 5,34 & 87,4 & 71,6 & 59,7 \\
+600 & 9,15 & 5,13 & 102,5 & 76,9 & 57,4 \\
+800 & 10,45 & 5,16 & 117,0 & 81,0 & 57,7 \\
+1000 & 12,00 & 5,31 & 134,3 & 86,3 & 59,4 \\
+1200 & 13,46 & 5,32 & 150,7 & 90,3 & 59,6 \\
+1400 & 14,92 & 5,15 & 167,1 & 93,8 & 57,7 \\
+1600 & 16,09 & 5,24 & 180,1 & 95,2 & 58,6 \\
+1800 & 17,75 & 5,09 & 198,8 & 99,2 & 57,0 \\
+2000 & 19,26 & 5,17 & 215,6 & 101,9 & 57,9 \\
+2200 & 20,37 & 5,11 & 228,0 & 102,3 & 57,2 \\
+2400 & 22,55 & 5,13 & 252,5 & 107,9 & 57,5 \\
+2600 & 23,10 & 4,96 & 258,6 & 105,5 & 55,5 \\
+2800 & 25,94 & 5,31 & 290,4 & 113,3 & 59,5 \\
+3000 & 26,71 & 5,10 & 299,0 & 111,7 & 57,1 \\
+3200 & 27,43 & 5,09 & 307,1 & 110,1 & 57,0 \\
+\end{longtable}
+}
+
+\begin{itemize}
+\item La recta $t =$ corte $+ c\cdot D$ da $c = 145 \pm $ 2 ns por celda y un corte de 4,80 ms, con $R^{2} = 0{,}998$. La fase de máscaras medida aparte promedia 5,17 ms: el corte es del mismo orden, aunque 7 \% menor. En la primera corrida fueron 146 ns y 4,65 ms.
+\item En escala log-log, $t$ frente a $B_{c}$ tiene pendiente 0,57 $\pm $ 0,03, porque a $B_{c}$ bajo pesa la fase de máscaras, que es constante. La diferencia (exacto $-$ máscaras) frente a $D$ tiene pendiente 1,08 $\pm $ 0,01 (1,04 en la primera corrida).
+\end{itemize}
+
+Ajuste conjunto $t = c_{K}\cdot K + c_{D}\cdot D$ sobre los 28 puntos, minimizando el error relativo: $c_{K} = 55$ ns, $c_{D} = 134$ ns, con error medio del 5 \% y máximo del 23 \%.
+
+\subsubsection{La gráfica}\label{s:33.5}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{figuras/k_v2_tiempos}
+\caption{(k) Tiempo del exacto de V2 y cocientes frente a $r$ y frente a $B_{c}$}
+\end{figure}
+
+Arriba, el barrido de $r$: tiempo en escala semilogarítmica y cocientes. Abajo, el barrido de $B_{c}$: tiempo en escala lineal y cocientes.
+
+\subsubsection{Análisis}\label{s:33.6}
+
+\textbf{La pendiente 1 aparece donde la teoría la predice.} Con los unitarios, la fase de máscaras da 1,02 $\pm $ 0,01. El exacto completo da 0,88 con los seis puntos, porque con $r = 8$ la mayor parte del tiempo es la DP de P1 (cerca de 1,1 de 1,5 ms), que no depende de $r$. Desde $r = 12$ da 0,976.
+
+\textbf{En las coberturas aleatorias la pendiente es 0,55 y no 1.} No contradice a \ref{s:27.4}: $\alpha $ / $2^{r}$ cae de 0,97 a 0,09, así que $K$ mismo crece con pendiente 0,69, y la fase de máscaras (0,70) lo sigue. El total queda más abajo por la parte constante de la DP de P1.
+
+\textbf{El cociente $t$ / $K$ no es constante.} Baja de unos 150 a unos 55 ns al crecer $r$, porque al principio $D$ es casi la mitad de $K + D$, y sube de 70 a 307 ns al crecer $B_{c}$. En cambio, $t$ / ($K + D$) queda entre 54 y 113 ns en los 28 puntos. Su subida con $B_{c}$ es el paso de una constante a la otra: el peso pasa de las máscaras, a unos 57 ns, a las celdas de P1, a unos 140 ns.
+
+\subsubsection{Qué se concluye y qué no}\label{s:33.7}
+
+\textbf{Se concluye, para estas instancias y esta máquina:}
+
+\begin{itemize}
+\item Los tiempos son compatibles con $T = \Theta (2^{r} + \sigma  + \alpha N + n(B_{c} - a^{*} + 1))$.
+\item Con $\alpha  = 2^{r}$, el tiempo casi se duplica por cada unidad de $r$ cuando la DP sobre máscaras domina.
+\item Con $r$ fijo, el tiempo crece linealmente en $B_{c}$ a partir de un costo fijo.
+\end{itemize}
+
+\textbf{No se concluye:}
+
+\begin{itemize}
+\item Que las mediciones prueben la cota: la prueba es la deducción de \ref{s:27.4}.
+\item Nada sobre el término $\sigma $, que va de 61 a 168 y es despreciable frente a $K$, ni sobre $2^{r}$ por separado, porque $\alpha N$ es mayor en todos los puntos.
+\item Que 0,55 sea la pendiente de las coberturas aleatorias en general: depende de $N$, $p$ y el rango de $r$.
+\item Nada sobre la memoria, que no se midió.
+\item Nada sobre segundos en otra máquina. Hay una sola instancia por punto.
+\end{itemize}

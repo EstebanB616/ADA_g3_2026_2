@@ -1,0 +1,317 @@
+\section{NP-dureza}\label{s:sec:dureza}
+
+\subsection{Dirección de las reducciones}\label{s:4.direccion}
+
+P1-DEC está en NP y Mochila-DEC $\le _{p}$ P1-DEC, así que P1-DEC es NP-completo, en sentido débil.
+
+\textbf{Dirección de la reducción: Mochila-DEC $\le _{p}$ P1-DEC.} Se transforma una instancia cualquiera del problema conocido como difícil en una instancia del nuestro. La dirección contraria solo probaría que P1 no es más difícil que la Mochila.
+
+\subsection{P1, desde la Mochila 0/1}\label{s:12}
+
+\subsubsection{Versión de decisión}\label{s:12.1}
+
+\textbf{P1-DEC.} Instancia: $\langle (t_{i}, c_{i}, d_{i})_{i=1}^{n}, B, K\rangle $ con los dominios de [S1]: $n \ge  1$; $t_{i}$, $c_{i}$, $B$ y $K$ enteros $\ge  0$; $0 \le  d_{i} \le  t_{i}$. Pregunta: ¿existe $A \subseteq  \{1..n\}$ con $\Sigma  c_{i}$ sobre $A \le  B$ y $\Sigma  d_{i}$ sobre $A \ge  K$? Los números se codifican en binario.
+
+\subsubsection{P1-DEC $\in $ NP}\label{s:12.2}
+
+\begin{itemize}
+\item \textbf{Certificado:} $x \in  \{0,1\}^{n}$, con $x_{i} = 1$ si y solo si $i \in  A$. Ocupa $n$ bits, y $n \le  |I|$ porque cada etapa aporta al menos 3 bits.
+\item \textbf{Verificador:} (1) comprobar que $x$ tiene $n$ bits; (2) calcular $S_{c} = \Sigma  c_{i}$ y $S_{d} = \Sigma  d_{i}$ sobre los $i$ con $x_{i} = 1$; (3) aceptar si y solo si $S_{c} \le  B$ y $S_{d} \ge  K$.
+\item \textbf{Costo:} sea $L = \max (\lambda (c_{\mathrm{max}}), \lambda (d_{\mathrm{max}}))$. Toda suma parcial es $\le  n\cdot 2^{L}$, así que tiene a lo sumo $L + \lambda (n)$ bits. Las $\le  2n$ sumas cuestan $O(L + \log  n)$ cada una, y las comparaciones $O(L + \log  n + \lambda (B) + \lambda (K))$.
+\item \textbf{Polinomial:} $T_{\mathrm{ver}} = O(n\cdot (L + \log  n) + \lambda (B) + \lambda (K))$. Como $n$, $L$, $\log  n$ y $\lambda (B) + \lambda (K)$ son todos $\le  |I|$, $T_{\mathrm{ver}} = O(|I|^{2})$.
+\item \textbf{Corrección:} el verificador acepta ($I$, $x$) si y solo si el A de $x$ cumple las dos condiciones. Por lo tanto $I$ es «sí» si y solo si existe un $x$ aceptado.
+\end{itemize}
+
+\subsubsection{Problema fuente}\label{s:12.3}
+
+\textbf{MOCHILA-DEC.} Instancia: $\langle (v_{i}, w_{i})_{i=1}^{r}, W, V\rangle $ con enteros $\ge  0$ en binario. Pregunta: ¿existe $S \subseteq  \{1..r\}$ con $\Sigma  w_{i}$ sobre $S \le  W$ y $\Sigma  v_{i}$ sobre $S \ge  V$?
+
+\begin{itemize}
+\item \textbf{Es NP-difícil:} el enunciado lo da como demostrado en el curso.
+\item \textbf{Relación con Karp (1972):} Karp prueba la variante de suma exacta (¿un subconjunto de $a_{1}$, \ldots{}, $a_{r}$ suma exactamente $b$?), que se reduce a esta con $v_{i} = w_{i} = a_{i}$ y $W = V = b$.
+\item \textbf{Supuesto sobre los datos:} la dureza vale en binario. En unario la Mochila se resuelve en tiempo polinomial por DP, así que la reducción debe conservar la codificación binaria.
+\end{itemize}
+
+\subsubsection{Construcción de $f$}\label{s:12.4}
+
+\textbf{Caso general ($r \ge  1$).}
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}lll@{}}
+\toprule
+\textbf{Componente de P1-DEC} & \textbf{Valor} & \textbf{Comentario} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+$n$ & $r$ & una etapa por objeto \\
+$t_{i}$ & $v_{i}$ & garantiza $d_{i} \le  t_{i}$; cualquier $t_{i} \ge  v_{i}$ serviría \\
+$d_{i}$ & $v_{i}$ & reducción $=$ valor \\
+$c_{i}$ & $w_{i}$ & costo $=$ peso \\
+$B$ & $W$ & presupuesto $=$ capacidad \\
+$K$ & $V$ & umbral de reducción $=$ umbral de valor \\
+\end{longtable}
+}
+
+\textbf{Caso borde ($r = 0$).} [S1] exige $n \ge  1$. Con $r = 0$, $I_{M}$ es «sí» si y solo si $V \le  0$. Se define $f(I_{M}) = \langle (0, 0, 0), B = 0, K = V\rangle $: como toda elección da $\Sigma d = 0$, la respuesta también es «sí» si y solo si $V \le  0$.
+
+\textbf{$f(I_{M})$ es una instancia válida.} $n \ge  1$; $t_{i}$, $c_{i}$, $B$ y $K$ son $\ge  0$ porque los datos de la Mochila lo son; y $0 \le  d_{i} = v_{i} = t_{i}$. \textbf{(Supuesto)} Si la Mochila admitiera valores negativos, la construcción no valdría tal cual.
+
+\subsubsection{$f$ se calcula en tiempo polinomial}\label{s:12.5}
+
+$f$ recorre $I_{M}$ una vez: copia cada $v_{i}$ dos veces y cada $w_{i}$, $W$ y $V$ una vez. Entonces $|f(I_{M})| = \Sigma $ [$2\lambda (v_{i}) + \lambda (w_{i})$] $+ \lambda (W) + \lambda (V) \le  2|I_{M}|$, y $T_{f} = O(|I_{M}|)$. No hay aritmética, así que ningún costo depende del valor de $W$ o de $V$, solo de sus bits.
+
+\subsubsection{Corrección en ambas direcciones ($r \ge  1$)}\label{s:12.6}
+
+\textbf{$(\Rightarrow )$ Si $I_{M}$ es «sí», $f(I_{M})$ es «sí».} Sea $S$ con $\Sigma  w_{i} \le  W$ y $\Sigma  v_{i} \ge  V$. Se toma $A = S$, válido porque $n = r$. Entonces $\Sigma  c_{i}$ sobre $A = \Sigma  w_{i}$ sobre $S \le  W = B$, y $\Sigma  d_{i}$ sobre $A = \Sigma  v_{i}$ sobre $S \ge  V = K$.
+
+\textbf{$(\Leftarrow )$ Si $f(I_{M})$ es «sí», $I_{M}$ es «sí».} Sea A con $\Sigma  c_{i} \le  B$ y $\Sigma  d_{i} \ge  K$. Se toma $S = A$, válido porque $r = n$. Entonces $\Sigma  w_{i}$ sobre $S = \Sigma  c_{i}$ sobre $A \le  B = W$, y $\Sigma  v_{i}$ sobre $S = \Sigma  d_{i}$ sobre $A \ge  K = V$.
+
+\textbf{Conclusión.} P1-DEC $\in $ NP (\ref{s:12.2}) y es NP-difícil (\ref{s:12.3}–\ref{s:12.6}), así que es NP-completo.
+
+\begin{itemize}
+\item \textbf{La optimización es NP-difícil:} un algoritmo polinomial para $\max  \Sigma d_{i}$ decidiría P1-DEC comparando ese máximo con $K$.
+\item \textbf{NP-completitud débil:} existe una DP pseudo-polinomial en $O(n\cdot B)$, así que P1-DEC no es fuertemente NP-completo salvo que $P =$ NP. Es el resultado general de Garey y Johnson (1979) sobre algoritmos pseudo-polinomiales.
+\end{itemize}
+
+\subsubsection{Ejemplo de principio a fin}\label{s:12.7}
+
+\textbf{Fuente:} $r = 3$, $v =$ (3, 4, 5), $w =$ (2, 3, 4), $W = 5$, $V = 7$.
+
+\textbf{$f$:} $n = 3$, $t = d =$ (3, 4, 5), $c =$ (2, 3, 4), $B = 5$, $K = 7$. Con $T_{0} = 12$, pedir $K = 7$ equivale a pedir $D(A) \le  \tau  = 5$. La instancia es válida porque $d_{i} = t_{i}$.
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}lrlrll@{}}
+\toprule
+\textbf{$S = A$} & \textbf{$\Sigma w = \Sigma c$} & \textbf{¿$\le  5$?} & \textbf{$\Sigma v = \Sigma d$} & \textbf{¿$\ge  7$?} & \textbf{$D(A) = 12 - \Sigma d$} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+$\emptyset $ & 0 & sí & 0 & no & 12 \\
+$\{1\}$ & 2 & sí & 3 & no & 9 \\
+$\{2\}$ & 3 & sí & 4 & no & 8 \\
+$\{3\}$ & 4 & sí & 5 & no & 7 \\
+\textbf{$\{1,2\}$} & \textbf{5} & \textbf{sí} & \textbf{7} & \textbf{sí} & \textbf{5} \\
+$\{1,3\}$ & 6 & no & 8 & — & — \\
+$\{2,3\}$ & 7 & no & 9 & — & — \\
+$\{1,2,3\}$ & 9 & no & 12 & — & — \\
+\end{longtable}
+}
+
+\begin{itemize}
+\item \textbf{$(\Rightarrow )$:} $S = \{1, 2\}$ es testigo de la Mochila (peso 5, valor 7), y $A = \{1, 2\}$ lo es de P1 (costo 5, reducción 7, duración 5).
+\item \textbf{$(\Leftarrow )$:} el único testigo de P1, $A = \{1, 2\}$, devuelve $S = \{1, 2\}$.
+\item \textbf{Control «no»:} con $V = 8$, $f$ da $K = 8$. El máximo factible de $\Sigma d$ es 7, así que las dos respuestas son «no».
+\end{itemize}
+
+\subsection{P2, desde Vertex Cover}\label{s:13}
+
+P2-DEC está en NP y VC-DEC $\le _{p}$ P2-DEC, así que P2-DEC es NP-completo, en sentido fuerte.
+
+\textbf{Dirección de la reducción: VC-DEC $\le _{p}$ P2-DEC.} Se transforma una instancia cualquiera de Vertex Cover, que ya sabemos difícil, en una instancia de la cobertura de auditoría. Es la reducción que indica el PDF (Proposición 4.3.1) [D9].
+
+\subsubsection{Versión de decisión}\label{s:13.1}
+
+\textbf{P2-DEC.} Instancia: $\langle R = \{1..r\}, (S_{j})_{j=1}^{N}, K\rangle $, con $S_{j} \subseteq  R$, $r \ge  1$, $N \ge  1$ y $K$ entero $\ge  0$. Pregunta: ¿existe $C \subseteq  \{1..N\}$ con $|C| \le  K$ y $\bigcup _{j\in C} S_{j} = R$? \textbf{(Supuesto)} Codificación por listas: $r$ y $K$ en binario, cada $S_{j}$ como lista de identificadores de $\lambda (r)$ bits; se permite $S_{j} = \emptyset $.
+
+\subsubsection{P2-DEC $\in $ NP}\label{s:13.2}
+
+\begin{itemize}
+\item \textbf{Certificado:} $y \in  \{0,1\}^{N}$, con $y_{j} = 1$ si y solo si $j \in  C$. Ocupa $N \le  |I|$ bits.
+\item \textbf{Verificador:} (1) comprobar que y tiene $N$ bits; (2) \textbf{filtro de tamaño:} calcular $\sigma  = \Sigma _{j} |S_{j}|$ y rechazar si $r > \sigma $, porque entonces ninguna subfamilia cubre $R$; (3) marcar en un arreglo marca[1..r] cada $e \in  S_{j}$ con $y_{j} = 1$; (4) aceptar si y solo si $|\{j$ : $y_{j} = 1\}| \le  K$ y todas las marcas están puestas.
+\item \textbf{Por qué el filtro:} $r$ se escribe con $\lambda (r)$ bits, así que sin el filtro el arreglo podría tener tamaño exponencial en $|I|$. Tras el filtro, $r \le  \sigma  \le  |I|$.
+\item \textbf{Costo:} $T_{\mathrm{ver}} = O((N + \sigma  + r)\cdot \log  r + \lambda (K)) = O(|I|^{2})$.
+\item \textbf{Corrección:} el verificador acepta ($I$, y) si y solo si $C = \{j$ : $y_{j} = 1\}$ cumple $|C| \le  K$ y cubre $R$.
+\end{itemize}
+
+\subsubsection{Problema fuente}\label{s:13.3}
+
+\textbf{VC-DEC.} Instancia: un grafo no dirigido $G =$ ($V$, E), con $V = \{1..n\}$, $E = \{e_{1}, \dots , e_{m}\}$ y cada $e_{\ell} = \{u, v\}$ con $u \neq  v$, más un entero $k \ge  0$. Pregunta: ¿existe $U \subseteq  V$ con $|U| \le  k$ tal que toda arista tiene un extremo en $U$?
+
+\begin{itemize}
+\item \textbf{(Supuesto)} $G$ es simple, sin lazos ni aristas repetidas. Es la definición estándar.
+\item \textbf{Es NP-difícil:} NODE COVER, que es este problema, figura entre los 21 problemas NP-completos de Karp (1972, «Reducibility Among Combinatorial Problems», pp. 85–103).
+\end{itemize}
+
+\subsubsection{Construcción de $f$}\label{s:13.4}
+
+Las \textbf{aristas} pasan a ser las categorías y los \textbf{vértices} pasan a ser los candidatos: cada vértice cubre las aristas que toca.
+
+\textbf{Caso general ($m \ge  1$).}
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.270\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.196\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.529\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Componente de P2-DEC} & \textbf{Valor} & \textbf{Comentario} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+$r$ & $m$ & una categoría por arista \\
+$R$ & $\{1..m\}$ & la categoría $\ell $ representa la arista $e_{\ell}$ \\
+$N$ & $n$ & un candidato por vértice \\
+$S_{j}$ & $\{\ell $ : $j \in  e_{\ell}\}$ & aristas incidentes al vértice $j$; $|S_{j}| =$ grado(j) \\
+$K$ & $k$ & el mismo umbral \\
+\end{longtable}
+}
+
+\textbf{Caso borde ($m = 0$).} Con $E = \emptyset $, $I_{\mathrm{VC}}$ siempre es «sí» ($U = \emptyset $). Se define $f(I_{\mathrm{VC}}) = \langle R = \{1\}, S_{1} = \{1\}, K = 1\rangle $, que es «sí» con $C = \{1\}$.
+
+\textbf{$f(I_{\mathrm{VC}})$ es una instancia válida.} $r = m \ge  1$; $N = n \ge  2$, porque una arista tiene dos extremos distintos; $S_{j} \subseteq  R$, y $S_{j} = \emptyset $ para un vértice aislado. La precondición $\bigcup  S_{j} = R$ siempre se cumple, porque $e_{\ell} = \{u, v\}$ está en $S_{u}$.
+
+\subsubsection{$f$ se calcula en tiempo polinomial}\label{s:13.5}
+
+Para cada arista $e_{\ell} = \{u, v\}$ se agrega $\ell $ a $S_{u}$ y a $S_{v}$: $2m$ inserciones. Por el lema de los apretones de manos, $\Sigma  |S_{j}| = 2m$, así que $|f(I_{\mathrm{VC}})| = \Theta ((n + 2m)\cdot \log  m) + \lambda (k)$. La entrada ocupa $\Theta ((n + m)\cdot \log  n) + \lambda (k)$. Como $m \le  n(n-1)/2$, se tiene $\log  m \le  2 \log  n$, y por lo tanto $|f(I_{\mathrm{VC}})| = O(|I_{\mathrm{VC}}|)$ y $T_{f} = O(|I_{\mathrm{VC}}|)$.
+
+\subsubsection{Corrección en ambas direcciones}\label{s:13.6}
+
+\textbf{Lema.} Para todo $U \subseteq  V$, $U$ es un vertex cover si y solo si $\bigcup _{j\in U} S_{j} = R$. \emph{Prueba:} por construcción, $\bigcup _{j\in U} S_{j} = \{\ell $ : $e_{\ell}$ tiene un extremo en $U\}$, que es igual a $R$ si y solo si toda arista tiene un extremo en $U$. $\blacksquare $
+
+\textbf{$(\Rightarrow )$ Si $I_{\mathrm{VC}}$ es «sí», $f(I_{\mathrm{VC}})$ es «sí».} Sea $U$ un vertex cover con $|U| \le  k$. Se toma $C = U$. Entonces $|C| = |U| \le  k = K$, y por el lema $\bigcup _{j\in C} S_{j} = R$.
+
+\textbf{$(\Leftarrow )$ Si $f(I_{\mathrm{VC}})$ es «sí», $I_{\mathrm{VC}}$ es «sí».} Sea $C$ una cobertura con $|C| \le  K$. Se toma $U = C \subseteq  \{1..n\} = V$. Entonces $|U| \le  K = k$, y por el lema $U$ es un vertex cover.
+
+\textbf{Caso borde ($m = 0$):} las dos instancias son siempre «sí».
+
+\textbf{Conclusión.} P2-DEC $\in $ NP (\ref{s:13.2}) y es NP-difícil (\ref{s:13.3}–\ref{s:13.6}), así que es NP-completo.
+
+\begin{itemize}
+\item \textbf{Optimización:} un algoritmo polinomial para el mínimo de $|C|$ decidiría P2-DEC.
+\item \textbf{Dureza en sentido fuerte, a diferencia de P1:} si $k \ge  n$ la instancia de VC es trivialmente «sí», así que se puede suponer $k < n$. Entonces todos los números de $f(I_{\mathrm{VC}})$ están acotados por un polinomio en el tamaño de la entrada, y no existe un algoritmo pseudo-polinomial para P2 salvo que $P =$ NP (criterio de Garey y Johnson, 1979 \verificar{la referencia exacta}).
+\end{itemize}
+
+\subsubsection{Ejemplo de principio a fin}\label{s:13.7}
+
+\textbf{Fuente:} $V = \{1, 2, 3, 4\}$, $k = 2$, y aristas $e_{1} = \{1,2\}$, $e_{2} = \{1,3\}$, $e_{3} = \{2,3\}$, $e_{4} = \{3,4\}$.
+
+\textbf{$f$:} $r = 4$, $R = \{1, 2, 3, 4\}$, $N = 4$, $K = 2$.
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}rllr@{}}
+\toprule
+\textbf{$j$ (vértice)} & \textbf{Aristas que toca} & \textbf{$S_{j}$} & \textbf{Grado} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & $e_{1}$, $e_{2}$ & $\{1, 2\}$ & 2 \\
+2 & $e_{1}$, $e_{3}$ & $\{1, 3\}$ & 2 \\
+3 & $e_{2}$, $e_{3}$, $e_{4}$ & $\{2, 3, 4\}$ & 3 \\
+4 & $e_{4}$ & $\{4\}$ & 1 \\
+\end{longtable}
+}
+
+La suma de grados es $8 = 2m$, y la precondición se cumple. Los 11 subconjuntos con $|U| \le  2$:
+
+{\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}lllll@{}}
+\toprule
+\textbf{$U = C$} & \textbf{Unión de $S_{j}$} & \textbf{Aristas sin cubrir} & \textbf{¿Vertex cover?} & \textbf{¿Cobertura?} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+$\emptyset $ & $\emptyset $ & $e_{1}$, $e_{2}$, $e_{3}$, $e_{4}$ & no & no \\
+$\{1\}$ & $\{1,2\}$ & $e_{3}$, $e_{4}$ & no & no \\
+$\{2\}$ & $\{1,3\}$ & $e_{2}$, $e_{4}$ & no & no \\
+$\{3\}$ & $\{2,3,4\}$ & $e_{1}$ & no & no \\
+$\{4\}$ & $\{4\}$ & $e_{1}$, $e_{2}$, $e_{3}$ & no & no \\
+$\{1,2\}$ & $\{1,2,3\}$ & $e_{4}$ & no & no \\
+\textbf{$\{1,3\}$} & \textbf{$\{1,2,3,4\}$} & — & \textbf{sí} & \textbf{sí} \\
+$\{1,4\}$ & $\{1,2,4\}$ & $e_{3}$ & no & no \\
+\textbf{$\{2,3\}$} & \textbf{$\{1,2,3,4\}$} & — & \textbf{sí} & \textbf{sí} \\
+$\{2,4\}$ & $\{1,3,4\}$ & $e_{2}$ & no & no \\
+$\{3,4\}$ & $\{2,3,4\}$ & $e_{1}$ & no & no \\
+\end{longtable}
+}
+
+\begin{itemize}
+\item \textbf{$(\Rightarrow )$:} $U = \{1, 3\}$ es un vertex cover de tamaño 2, y $C = \{1, 3\}$ cumple $S_{1} \cup  S_{3} = R$ con $|C| = 2 \le  K$.
+\item \textbf{$(\Leftarrow )$:} las dos coberturas de tamaño $\le  2$, $\{1, 3\}$ y $\{2, 3\}$, son exactamente los dos vertex covers de tamaño $\le  2$.
+\item \textbf{Control «no»:} con $k = 1$, $f$ da $K = 1$. Ningún conjunto solo cubre; al mejor, $\{3\}$, le falta $e_{1}$. Las dos respuestas son «no».
+\end{itemize}
+
+\subsection{V1: cobertura ponderada}\label{s:v1dureza}
+
+La versión de decisión, V1-DEC, está definida en la tabla de la sección \ref{s:7}.
+
+\begin{itemize}
+\item \textbf{V1-DEC también es NP-completo:} está en NP con el mismo certificado sumando los $a_{j}$, y P2-DEC $\le _{p}$ V1-DEC tomando $a_{j} = 1$.
+\end{itemize}
+
+\subsection{V2: presupuesto conjunto}\label{s:14}
+
+V2-DEC es NP-completo en sentido fuerte.
+
+\begin{itemize}
+\item \textbf{Está en NP.} El certificado es el par ($x$, y): se comprueban el presupuesto, la cobertura y la reducción.
+\item \textbf{V2 contiene a P1.} Se toma $R = \{1\}$, un único candidato con $S_{1} = \{1\}$ y $a_{1} = 1$, y $B_{c} = B + 1$. Toda solución factible audita ese candidato y deja exactamente $B$ para acelerar.
+\item \textbf{V2 contiene a V1.} Se toma una sola etapa con $t = c = d = 0$, $B_{c}$ igual al umbral de costo de V1, y $K = 0$. Como V1 contiene a P2 ($a_{j} = 1$) y P2 es fuertemente NP-difícil (sección \ref{s:13}), V2 también lo es. Incluso decidir si una instancia de V2 es factible ya es NP-completo.
+\end{itemize}
+
+\subsubsection{NP-dureza por restricción}\label{s:27.2}
+
+La técnica de restricción prueba que un problema $\Pi $ es NP-difícil mostrando que un caso particular de $\Pi $, fijado por una condición sobre las instancias, ya es un problema NP-completo conocido. Garey y Johnson (1979, \emph{Computers and Intractability}, Freeman) la llaman «proof by restriction».
+
+La restricción es una reducción $f$: cada instancia del caso particular se lleva a una instancia de V2-DEC con la misma respuesta.
+
+\textbf{Paso 1. V2-DEC $\in $ NP.} El certificado es (A, $C$). Para comprobarlo:
+
+\begin{itemize}
+\item el presupuesto (i) se suma en $O(n + N)$;
+\item la cobertura (ii) se comprueba con un arreglo de $r$ marcas en $O(r + \sigma )$;
+\item la reducción se suma en $O(n)$.
+\end{itemize}
+
+En total $O(n + N + r + \sigma )$, polinomial en el tamaño de la entrada.
+
+\textbf{Paso 2. Restricción a P1.} Dada una instancia de P1-DEC ($t$, $c$, $d$, $B_{1}$, $K$), se construye:
+
+\begin{itemize}
+\item $R = \{1\}$;
+\item un único candidato con $S_{1} = \{1\}$ y $a_{1} = 1$;
+\item $B_{c} = B_{1} + 1$, con las mismas etapas y el mismo $K$.
+\end{itemize}
+
+La construcción cuesta $O(n)$.
+
+\begin{itemize}
+\item \textbf{$(\Rightarrow )$} Si A cumple $c(A) \le  B_{1}$ y $d(A) \ge  K$, entonces (A, $\{1\}$) cumple (i) porque $c(A) + 1 \le  B_{c}$, y cumple (ii).
+\item \textbf{$(\Leftarrow )$} Sea (A, $C$) factible. Por (ii), $C = \{1\}$, así que por (i) $c(A) \le  B_{c} - 1 = B_{1}$, y A tiene la misma reducción en P1.
+\end{itemize}
+
+Como P1-DEC es NP-completo (sección \ref{s:12}), V2-DEC es NP-difícil.
+
+\textbf{Paso 3. Restricción a P2.} Dada una instancia de P2-DEC ($R$, $(S_{j})$, $K_{2}$), se construye:
+
+\begin{itemize}
+\item $a_{j} = 1$ para todo $j$;
+\item una sola etapa con $t = c = d = 0$;
+\item $B_{c} = K_{2}$ y $K = 0$.
+\end{itemize}
+
+Como la reducción siempre es $\ge  0$, la respuesta es «sí» si y solo si existe $C$ que cubre $R$ con $|C| \le  K_{2}$. La construcción cuesta $O(N + \sigma )$.
+
+P2-DEC es NP-completo en sentido fuerte (sección \ref{s:13}), y en la imagen todos los números están acotados por $N$. Por lo tanto \textbf{V2-DEC es NP-completo en sentido fuerte}.
+
+\textbf{Dos consecuencias.}
+
+\begin{itemize}
+\item \textbf{No hay algoritmo pseudo-polinomial.} Salvo que $P =$ NP, no existe un algoritmo exacto de tiempo polinomial en ($n$, $N$, $r$, $B_{c}$) para V2, a diferencia de la DP de P1. El factor exponencial del algoritmo exacto de \ref{s:27.4} está en $r$, no en $B_{c}$.
+\item \textbf{Decidir la factibilidad ya es NP-completo.} Responder si $a^{*} \le  B_{c}$ es exactamente V1-DEC, que contiene a P2-DEC. Esto limita lo que puede garantizar cualquier heurística (\ref{s:27.5}).
+\end{itemize}
+
+\subsection{V3: etapas en un DAG}\label{s:14v3}
+
+V3-DEC es NP-completo en sentido fuerte.
+
+\begin{itemize}
+\item \textbf{Está en NP.} El certificado es $x$: se comprueba el costo y se calcula $L(x)$ en $O(n + m)$.
+\item \textbf{V3 contiene a P1.} Con los mismos $t$, $c$, $d$ y $B$, se toma $E = \{(i, i+1)\}$ y $\tau  = T_{0} - K$. En la cadena $L(x) = D(x)$, así que las respuestas coinciden. Esto solo da dureza débil; la dureza fuerte del caso general es de De et al. (1997, Operations Research 45(2):302–306), citado en el PDF 4.4. Por eso la DP pseudo-polinomial de P1 no se extiende a V3, salvo que $P =$ NP.
+\end{itemize}

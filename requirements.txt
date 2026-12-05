@@ -1,0 +1,4 @@
+# Solo las usa graficar_ruta.py. Todo lo demás usa la biblioteca estándar.
+# Probado con numpy 2.5.5 y matplotlib 3.11.2.
+numpy
+matplotlib
