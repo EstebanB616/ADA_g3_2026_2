@@ -474,37 +474,112 @@ def etapas_criticas(t: list[int], d: list[int], E: list[tuple[int, int]],
         ini[u] = theta[u] + mejor
     return L, [False] + [fin[v] + ini[v] - theta[v] == L for v in range(1, n + 1)]
 
-
-def heuristica_dag(t: list[int], c: list[int], d: list[int], E: list[tuple[int, int]],
-                   B: int, traza: list | None = None) -> tuple[int, list[int]]:
-    """Heurística de V3 del PDF 4.4 (sección 29.3): devuelve (L obtenida, etapas). Sin garantía constante.
-
-    En cada paso calcula las etapas críticas y acelera, entre las que no están aceleradas y
-    caben, la de mayor d_i / c_i (las de costo 0 primero; empates al menor índice).
-    Tiempo: Θ((k + 1)·(n + m)), con k = etapas aceleradas <= n.
-    Si se pasa una lista en traza, cada paso le agrega (L, etapas críticas, elegida o 0, resto).
-    """
+#Regla 1: heurística_dag primero y después cambiar una etapa acelerada por otra de la ruta crítica.
+def heuristica_dag_1(t: list[int], c: list[int], d: list[int], E: list[tuple[int, int]],
+                        B: int, traza: list | None = None) -> tuple[int, list[int]]:
+    from fractions import Fraction
     n = len(t)
+
+    def prioridad(i): 
+        razon = Fraction(d[i - 1], c[i - 1]) if c[i - 1] else 0
+        return (c[i - 1] != 0, -razon, -d[i - 1], i)
+
     enA = [False] * (n + 1)
     resto = B
     while True:
-        L, critica = etapas_criticas(t, d, E, enA)
-        elegido = 0
-        for i in range(1, n + 1):
-            if critica[i] and not enA[i] and c[i - 1] <= resto:
-                if elegido == 0:
-                    elegido = i
-                else:
-                    ci, cj = c[i - 1], c[elegido - 1]
-                    if (ci == 0 and cj > 0) or (ci > 0 and cj > 0 and d[i - 1] * cj > d[elegido - 1] * ci):
-                        elegido = i
+        L, ruta = ruta_critica_lexicografica(t, d, E, enA)
+        opciones = [i for i in ruta if not enA[i] and c[i - 1] <= resto]
+        elegido = min(opciones, key=prioridad) if opciones else 0
         if traza is not None:
-            traza.append((L, [i for i in range(1, n + 1) if critica[i]], elegido, resto))
+            traza.append((L, ruta, elegido, resto))
         if elegido == 0:
-            return L, [i for i in range(1, n + 1) if enA[i]]
+            break
         enA[elegido] = True
         resto -= c[elegido - 1]
 
+
+    mejoro = True
+    while mejoro:
+        mejoro = False
+        for sale in [i for i in range(1, n + 1) if enA[i]]:
+            enA[sale] = False
+            gasto = sum(c[i - 1] for i in range(1, n + 1) if enA[i])
+            _, ruta = ruta_critica_lexicografica(t, d, E, enA)
+            for entra in ruta:
+                if entra == sale or enA[entra] or gasto + c[entra - 1] > B:
+                    continue
+                enA[entra] = True
+                nueva, _ = ruta_critica_lexicografica(t, d, E, enA)
+                if nueva < L:
+                    if traza is not None:
+                        print(f"Regla 1: sale la etapa {sale}, entra la {entra}: duración {L} -> {nueva}")
+                    L = nueva
+                    mejoro = True
+                    break
+                enA[entra] = False
+            if mejoro:
+                break
+            enA[sale] = True  
+    return L, [i for i in range(1, n + 1) if enA[i]]
+#Regla 2: heurística_dag dos veces, una con la mejor etapa de la ruta crítica y otra con la segunda.
+def heuristica_dag_2(t: list[int], c: list[int], d: list[int], E: list[tuple[int, int]],
+                        B: int, traza: list | None = None) -> tuple[int, list[int]]:
+    from fractions import Fraction
+    n = len(t)
+
+    def prioridad(i):  
+        razon = Fraction(d[i - 1], c[i - 1]) if c[i - 1] else 0
+        return (c[i - 1] != 0, -razon, -d[i - 1], i)
+
+    def seguir(puesto):  
+        resto = B
+        pasos = []
+        while True:
+            L, ruta = ruta_critica_lexicografica(t, d, E, enA)
+            opciones = sorted((i for i in ruta if not enA[i] and c[i - 1] <= resto), key=prioridad)
+            elegido = opciones[min(puesto, len(opciones) - 1)] if opciones else 0
+            pasos.append((L, ruta, elegido, resto))
+            if elegido == 0:
+                return L, [i for i in range(1, n + 1) if enA[i]], pasos
+            enA[elegido] = True
+            resto -= c[elegido - 1]
+
+    planes = [seguir(0), seguir(1)]
+    L, A, pasos = min(planes, key=lambda p: p[0])
+    if traza is not None:
+        print("Regla 2: duración de los dos planes =", [p[0] for p in planes])
+        traza.extend(pasos)
+    return L, A
+
+def heuristica_dag(t: list[int], c: list[int], d: list[int], E: list[tuple[int, int]],
+                        B: int, traza: list | None = None) -> tuple[int, list[int]]:
+    from fractions import Fraction
+    n = len(t)
+
+    def prioridad(i):
+        razon = Fraction(d[i - 1], c[i - 1]) if c[i - 1] else 0
+        return (c[i - 1] != 0, -razon, -d[i - 1], i)
+
+    def correr(permitidas): 
+        enA = [False] * (n + 1)
+        resto = B
+        pasos = []
+        while True:
+            L, ruta = ruta_critica_lexicografica(t, d, E, enA)
+            opciones = [i for i in ruta if i in permitidas and not enA[i] and c[i - 1] <= resto]
+            elegido = min(opciones, key=prioridad) if opciones else 0
+            pasos.append((L, ruta, elegido, resto))
+            if elegido == 0:
+                return L, [i for i in range(1, n + 1) if enA[i]], pasos
+            enA[elegido] = True
+            resto -= c[elegido - 1]
+
+    planes = [correr(range(1, n // 2 + 1)), correr(range(n // 2 + 1, n + 1))]
+    L, A, pasos = min(planes, key=lambda p: p[0])
+    if traza is not None:
+        print("Regla 3: duración de cada mitad =", [p[0] for p in planes])
+        traza.extend(pasos)
+    return L, A
 
 def ruta_critica_lexicografica(t: list[int], d: list[int], E: list[tuple[int, int]],
                                enA: list[bool]) -> tuple[int, list[int]]:
