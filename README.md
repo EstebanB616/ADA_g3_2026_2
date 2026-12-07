@@ -1,7 +1,12 @@
 # Proyecto Ruta — código
 
-Análisis y Diseño de Algoritmos, 2026-2: aceleración de etapas (P1), cobertura de auditorías (P2 y V1),
-presupuesto conjunto (V2) y etapas en un DAG (V3).
+Análisis y Diseño de Algoritmos, 2026-B, grupo 3 (Ruta): aceleración de etapas (P1), cobertura de auditorías
+(P2 y V1), presupuesto conjunto (V2) y etapas en un DAG (V3). Integrantes: Juan Jose Gamboa y Juan Esteban Bustos.
+
+La descripción del código, de los formatos de entrada y salida y de sus límites está en
+[`MANUAL_TECNICO.md`](MANUAL_TECNICO.md). La teoría y las mediciones, en `informe/informe.pdf`. Los comentarios del
+código y algunas celdas de este README citan «sección N» con la numeración del documento de trabajo anterior al
+informe; el apartado 8 del manual la convierte a la del PDF.
 
 ## Requisitos
 
@@ -17,6 +22,29 @@ pip install -r requirements.txt
 
 Los comandos se corren desde la carpeta del proyecto.
 
+## Casos de control (evidencia: resultado, tiempo y traza)
+
+`ejecutar_caso.py` corre un caso y muestra el resultado, el tiempo (mediana de 5 corridas) y la traza. La
+semilla es 2026; los algoritmos son deterministas, así que el resultado no depende de ella. Se corre desde
+la carpeta del proyecto (el JSON del proyecto lleva un espacio antes de `.json`, por eso va entre comillas).
+
+| Caso | Comando | Evidencia guardada |
+| --- | --- | --- |
+| JSON del proyecto, V1 (auditoría ponderada) | `python ejecutar_caso.py v1 "entrada_G3_mochila_20_nodos .json"` | `evidencias/json_v1.txt` |
+| JSON del proyecto, V2 (presupuesto conjunto) | `python ejecutar_caso.py v2 "entrada_G3_mochila_20_nodos .json"` | `evidencias/json_v2.txt` |
+| JSON del proyecto, V3 sobre su cadena | `python ejecutar_caso.py v3 "entrada_G3_mochila_20_nodos .json"` | `evidencias/json_v3_cadena.txt` |
+| JSON del proyecto, V3 sobre el DAG base [D14] | `python ejecutar_caso.py v3 "entrada_G3_mochila_20_nodos .json" --dag-base` | `evidencias/json_v3_dag_base.txt` |
+| Muestra `g3/variante_1` (V1) | `python ejecutar_caso.py v1 datos_muestra/g3_variante_1.json` | `evidencias/muestra_v1.txt` |
+| Muestra `g3/variante_2` (V2) | `python ejecutar_caso.py v2 datos_muestra/g3_variante_2.json` | `evidencias/muestra_v2.txt` |
+| Muestra `g3/variante_3` (V3) | `python ejecutar_caso.py v3 datos_muestra/g3_variante_3.json` | `evidencias/muestra_v3.txt` |
+| Los siete a la vez | `python ejecutar_caso.py todos` | los siete `.txt` (unos 4 s en total) |
+
+Con `--sin-exacto`, V3 omite el exacto (con 20 etapas tarda unos 2 s). Los tres archivos de `datos_muestra/` son
+los casos de prueba del grupo 3 (variantes 1 a 3; la 4, del grafo con ramas cruzadas, es solo para equipos de
+tres). Traen la entrada pero no el resultado esperado: las cifras de la evidencia son las que calcula el código.
+Los números de control de la guía de la segunda entrega (por ejemplo, 35 contra 28 con B = 4) dependen de datos
+que el equipo no recibió y no se verificaron.
+
 ## Correr todo
 
 ```powershell
@@ -24,11 +52,11 @@ python ejecutar_todo.py
 ```
 
 Corre, en este orden: las pruebas, `verificar_cota.py`, `verificar_cota_ponderada.py`, `comparar_v2.py`,
-`medir_ruta.py` (que incluye la comparación de V3) y `graficar_ruta.py`. Tarda unos **4 min y medio**
-(261 s en la máquina de abajo). Todo queda en `resultados/`. Si un paso falla, se detiene.
+`medir_ruta.py` (que incluye la comparación de V3 y el modo `ponderado`) y `graficar_ruta.py`. Tarda unos
+**5 min** (298 s) en la máquina de abajo. Todo queda en `resultados/`. Si un paso falla, se detiene.
 
-No incluye `verificar_mitad.py`, `buscar_contraejemplo.py` ni `comprobar_desviaciones.py`, que se corren
-aparte.
+No incluye `ejecutar_caso.py`, `verificar_mitad.py`, `buscar_contraejemplo.py` ni `comprobar_desviaciones.py`,
+que se corren aparte.
 
 ## Cada script
 
@@ -36,19 +64,22 @@ Los tiempos son aproximados, de la máquina de abajo.
 
 | Comando | Qué hace | Semilla | Tiempo | Escribe |
 | --- | --- | --- | --- | --- |
-| `python -m unittest pruebas_ruta` | 80 pruebas | 2026; las de las secciones 23 y 29 usan también 1 y 3 | 8 s | nada |
+| `python -m unittest pruebas_ruta` | 88 pruebas | 2026; las de las secciones 23 y 29 usan también 1 y 3 | 8 s | nada |
 | `python verificar_cota.py` | Cota H(Δ) de P2 (sección 21) | 2026 | < 1 s | nada |
 | `python verificar_cota_ponderada.py` | Cota H(Δ) de V1 (sección 34) | S_j: 2026; costos: `cota-<distribución>-2026` | 1 min 45 s | `cota_ponderada.csv` |
 | `python verificar_mitad.py` | Garantía de ½ en los dos modos del generador (22.6) | 2026 | 1 s | nada |
 | `python comparar_v2.py` | Pérdida de V2 en el JSON y en sintéticas (31 y 32) | `v2-<qué se sortea>-2026` | 2 s | `barrido_v2_json.csv`, `sinteticas_v2.csv` |
 | `python comparar_dag.py` | Razón heurística/óptimo de V3 (29.5) | 2026 | 4 s | `razones_dag.csv` |
+| `python comparar_guia.py` | Las dos heurísticas de V3 (entregada y desempate de la guía) y el exacto en 3000 DAG al azar | 2026 | 1 s | nada |
 | `python buscar_contraejemplo.py` | DAG donde la heurística falla (29.4) | no usa: recorre todo el espacio | 4 s | nada |
-| `python medir_ruta.py` | Todas las mediciones de tiempo | `<algoritmo>-<n>-<parámetro>`; V2: `v2_...-<tamaño>-<parámetro>` | 2 min 20 s | los 8 CSV de tiempos y `razones_dag.csv` |
+| `python medir_ruta.py` | Todas las mediciones de tiempo | `<algoritmo>-<n>-<parámetro>`; V2: `v2_...-<tamaño>-<parámetro>` | 2 min 55 s | los 10 CSV de tiempos y `razones_dag.csv` |
 | `python medir_ruta.py peor` | Solo el peor caso del voraz | no usa: la familia es fija | 1 s | `mediciones_peor_caso.csv`, `medianas_peor_caso.csv` |
 | `python medir_ruta.py dag` | Solo V3, con la comparación | como arriba | 1 min 35 s | `mediciones_dag.csv`, `medianas_dag.csv`, `razones_dag.csv` |
 | `python medir_ruta.py v2` | Solo V2 | como arriba | 13 s | `mediciones_v2.csv`, `medianas_v2.csv` |
+| `python medir_ruta.py ponderado` | Solo el voraz ponderado de V1 (11 tamaños) y la heurística de V3 con el desempate de la guía (6 tamaños) | como arriba; `ponderado_costos-<N>-<r>` para los costos | 30 s | `mediciones_ponderado.csv`, `medianas_ponderado.csv` |
+| `python ejecutar_caso.py todos` | Los siete casos de control con resultado, tiempo y traza | 2026 (sin azar en los algoritmos) | 4 s | `evidencias/*.txt` |
 | `python comprobar_desviaciones.py` | Desviaciones de 25.4; lee `medianas_ruta.csv` | las de `medir_ruta.py` | 11 s | nada |
-| `python graficar_ruta.py` | Gráficas y cocientes; lee los CSV anteriores | no usa | 5 s | `graficas/*.png` y 4 CSV de cocientes |
+| `python graficar_ruta.py` | Gráficas y cocientes; lee los CSV anteriores | no usa | 5 s | `graficas/*.png` y 5 CSV de cocientes |
 | `python generadores_ruta.py` | Reescribe las aristas del DAG base [D14] | 2026 | < 1 s | `dag_v3_base.json` |
 
 **Cuidado:** un script suelto escribe en la carpeta del proyecto. Los CSV de tiempos y las gráficas que
@@ -65,9 +96,13 @@ $env:PYTHONUTF8 = "1"
 
 | Archivo | Contenido |
 | --- | --- |
-| `algoritmos_ruta.py` | Algoritmos exactos, voraces y heurísticas de P1, P2, V1, V2 y V3 (`v3_exacto` y `v3_heuristica` son `exacto_dag` y `heuristica_dag`) |
+| `MANUAL_TECNICO.md` | Manual técnico: algoritmos, estructura del código, formatos, ejecución y limitaciones |
+| `algoritmos_ruta.py` | Algoritmos exactos, voraces y heurísticas de P1, P2, V1, V2 y V3 (`v3_exacto` y `v3_heuristica` son `exacto_dag` y `heuristica_dag`; `heuristica_dag_guia` es la heurística con el desempate de la guía) |
+| `ejecutar_caso.py` | Corre un caso de control y escribe resultado, tiempo y traza |
+| `datos_muestra/` | Los casos de prueba del grupo 3 (variantes 1 a 3), sin resultados esperados |
+| `evidencias/` | Salida de `python ejecutar_caso.py todos` |
 | `generadores_ruta.py` | Instancias sintéticas, costos de auditoría, correlación [D15], DAG, familias adversarias y lectura del JSON |
-| `pruebas_ruta.py` | Las 80 pruebas, incluidas las comprobaciones que reproducen cifras del documento |
+| `pruebas_ruta.py` | Las 88 pruebas, incluidas las comprobaciones que reproducen cifras del documento |
 | `ejecutar_todo.py` | Corre todo y deja los resultados en `resultados/` |
 | `rutas.py` | Carpeta de salida (variable de entorno `RUTA_RESULTADOS`) |
 | `verificar_cota.py` | Verificación empírica de la cota de P2 |
@@ -75,6 +110,7 @@ $env:PYTHONUTF8 = "1"
 | `verificar_mitad.py` | Verificación de la garantía de ½ de la heurística de P1 |
 | `comparar_v2.py` | Experimento de pérdida de V2 |
 | `comparar_dag.py` | Experimento de calidad de V3 |
+| `comparar_guia.py` | Comparación de las dos heurísticas de V3 |
 | `buscar_contraejemplo.py` | Búsqueda exhaustiva del contraejemplo de V3 |
 | `medir_ruta.py` | Mediciones de tiempo |
 | `comprobar_desviaciones.py` | Comprobación de las dos desviaciones de las mediciones |
@@ -83,7 +119,7 @@ $env:PYTHONUTF8 = "1"
 | `dag_v3_base.json` | Aristas del DAG base de V3 |
 | `requirements.txt` | numpy y matplotlib, para las gráficas |
 
-Para las pruebas deben estar en la carpeta del proyecto los dos JSON y `medianas_v2.csv`.
+Para las pruebas deben estar en la carpeta del proyecto los dos JSON, `datos_muestra/` y `medianas_v2.csv`.
 
 ## Salidas de `ejecutar_todo.py` (en `resultados/`)
 
@@ -99,7 +135,8 @@ Para las pruebas deben estar en la carpeta del proyecto los dos JSON y `medianas
 | `mediciones_peor_caso.csv`, `medianas_peor_caso.csv` | Tiempos del peor caso del voraz |
 | `mediciones_dag.csv`, `medianas_dag.csv` | Tiempos de V3 |
 | `mediciones_v2.csv`, `medianas_v2.csv` | Tiempos del exacto de V2 |
-| `cocientes_ruta.csv`, `cocientes_peor_caso.csv`, `cocientes_dag.csv`, `cocientes_v2.csv` | Tiempo medido entre la T teórica |
+| `mediciones_ponderado.csv`, `medianas_ponderado.csv` | Tiempos del voraz ponderado (V1) y de la heurística con el desempate de la guía (V3) |
+| `cocientes_ruta.csv`, `cocientes_peor_caso.csv`, `cocientes_dag.csv`, `cocientes_v2.csv`, `cocientes_ponderado.csv` | Tiempo medido entre la T teórica |
 | `graficas/a_tiempo_vs_n.png` | Tiempo frente a n |
 | `graficas/b_dp_tiempo_vs_B.png` | DP: tiempo frente a B |
 | `graficas/c_cociente.png` | Cociente tiempo/T teórica |
@@ -108,6 +145,7 @@ Para las pruebas deben estar en la carpeta del proyecto los dos JSON y `medianas
 | `graficas/f_peor_caso_voraz.png` | Peor caso del voraz |
 | `graficas/g_dag.png`, `graficas/h_dag_cocientes.png`, `graficas/i_dag_razones.png` | V3: tiempos, cocientes y razones |
 | `graficas/j_v2_perdida.png`, `graficas/k_v2_tiempos.png` | V2: pérdida y tiempos |
+| `graficas/l_ponderado.png` | V1 ponderado y heurística con el desempate de la guía: tiempos |
 
 Los CSV que no son de tiempos salen iguales en cada corrida. Los de tiempos, los cocientes y las gráficas
 de tiempos cambian.

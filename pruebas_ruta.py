@@ -24,10 +24,12 @@ from algoritmos_ruta import (
     fuerza_bruta_cobertura,
     fuerza_bruta_cobertura_ponderada,
     heuristica_dag,
+    heuristica_dag_guia,
     holguras,
     orden_topologico,
     razon_cadena,
     recuperar_etapas,
+    ruta_critica_lexicografica,
     ruta_mas_larga,
     siguiente_combinacion,
     voraz_cobertura,
@@ -70,7 +72,8 @@ from generadores_ruta import (
 
 import verificar_cota
 import verificar_cota_ponderada as cota
-from medir_ruta import ARCHIVO_MEDIANAS_V2, V2_BC, V2_R, V2_R_FIJO, casos_v2, instancia_v2
+from medir_ruta import ARCHIVO_MEDIANAS_V2, V2_BC, V2_R, V2_R_FIJO, casos_ponderado, casos_v2, instancia_v2
+import ejecutar_caso
 
 SEMILLA = 2026
 INSTANCIAS = 200
@@ -1334,6 +1337,148 @@ class PruebasJSON(unittest.TestCase):
         ]
         r = self.datos["parametros"]["numero_categorias_riesgo"]
         self.assertEqual(fuerza_bruta_cobertura(S, r), [1, 11, 14, 28])
+
+
+class PruebasEntregaFinal(unittest.TestCase):
+    """Lo agregado para la entrega final: traza del voraz ponderado, desempate de la guía y casos de control."""
+
+    def test_traza_no_cambia_el_voraz_ponderado_y_describe_cada_eleccion(self) -> None:
+        azar = random.Random(SEMILLA)
+        for _ in range(INSTANCIAS):
+            r = azar.randint(1, 8)
+            inst = generar_cobertura(azar.randint(1, 12), r, 0.4, azar)
+            a = [azar.randint(1, 9) for _ in inst.S]
+            traza: list = []
+            C = voraz_cobertura_ponderada(inst.S, a, inst.r, traza)
+            self.assertEqual(C, voraz_cobertura_ponderada(inst.S, a, inst.r))
+            if C is None:
+                self.assertEqual(traza, [])
+                continue
+            self.assertEqual([paso[0] for paso in traza], C)
+            cubiertas: set[int] = set()
+            razon_anterior = Fraction(0)
+            for j, g, costo, nuevas in traza:
+                self.assertEqual((costo, g, nuevas), (a[j - 1], len(nuevas), sorted(inst.S[j - 1] - cubiertas)))
+                self.assertGreater(g, 0)
+                self.assertGreaterEqual(Fraction(costo, g), razon_anterior)  # el precio por categoría no baja
+                razon_anterior = Fraction(costo, g)
+                cubiertas |= set(nuevas)
+            self.assertEqual(cubiertas, set(range(1, inst.r + 1)))
+
+    def test_ruta_critica_lexicografica_contra_enumeracion_de_caminos(self) -> None:
+        azar = random.Random(SEMILLA)
+        for _ in range(INSTANCIAS):
+            n = azar.randint(1, 7)
+            t, c, d, E, _ = dag_al_azar(azar, n)
+            enA = [False] + [azar.random() < 0.5 for _ in range(n)]
+            con_pred = {v for _, v in E}
+            con_suc = {u for u, _ in E}
+            completos = [ruta for ruta in caminos(n, E) if ruta[0] not in con_pred and ruta[-1] not in con_suc]
+            largo = lambda ruta: sum(t[i - 1] - (d[i - 1] if enA[i] else 0) for i in ruta)  # noqa: E731
+            L = max(largo(ruta) for ruta in completos)
+            esperada = min(ruta for ruta in completos if largo(ruta) == L)
+            self.assertEqual(ruta_critica_lexicografica(t, d, E, enA), (L, list(esperada)))
+            self.assertEqual(L, ruta_mas_larga(t, d, E, enA)[0])
+
+    def test_desempate_de_la_guia_razon_luego_d_luego_indice(self) -> None:
+        # Cadena de tres etapas; B = 4 alcanza para una de las etapas 1 y 3 juntas o para la 2 sola.
+        t = [10, 10, 10]
+        E = [(1, 2), (2, 3)]
+        traza: list = []
+        # Misma razón d/c = 1/2 en las tres: gana la de mayor d, la etapa 2.
+        L, A = heuristica_dag_guia(t, [2, 4, 2], [1, 2, 1], E, 4, traza)
+        self.assertEqual((traza[0][2], L, A), (2, 28, [2]))
+        # Mismas razón y d: gana el menor índice (la entregada hace lo mismo).
+        self.assertEqual(heuristica_dag_guia(t, [2, 2, 2], [1, 1, 1], E, 2), (29, [1]))
+        # Razón distinta: manda la razón aunque d sea menor (3/2 > 6/5).
+        traza = []
+        heuristica_dag_guia(t, [2, 5, 5], [3, 6, 6], E, 5, traza)
+        self.assertEqual(traza[0][2], 1)
+        # Sin garantía: acelera la 1 (razón 1 > 2/3) y la 2 ya no cabe; el óptimo acelera la 2 y llega a 1.
+        t, c, d, E, B = [1, 2, 1], [1, 3, 1], [1, 2, 0], [(1, 2)], 3
+        self.assertEqual(heuristica_dag_guia(t, c, d, E, B), (2, [1]))
+        self.assertEqual(exacto_dag(t, c, d, E, B), (1, [2]))
+        # Costo 0 es razón infinita y se acelera primero.
+        t, c, d, E = [10, 10, 10], [2, 4, 2], [1, 2, 1], [(1, 2), (2, 3)]
+        traza = []
+        heuristica_dag_guia(t, [3, 0, 3], [9, 1, 9], E, 3, traza)
+        self.assertEqual(traza[0][2], 2)
+
+    def test_la_guia_difiere_de_la_entregada_por_el_desempate_y_la_ruta_unica(self) -> None:
+        # Misma razón y mayor d en la etapa 2: la entregada elige la 1 (menor índice) y la guía la 2;
+        # aquí las dos reducen 2, pero no siempre empatan (ver comparar_heuristica).
+        t, c, d, E, B = [10, 10, 10], [2, 4, 2], [1, 2, 1], [(1, 2), (2, 3)], 4
+        self.assertEqual(heuristica_dag(t, c, d, E, B), (28, [1, 3]))
+        self.assertEqual(heuristica_dag_guia(t, c, d, E, B), (28, [2]))
+        # En el DAG de la sección 29.4 las dos rutas empatan en L = 8: la guía toma la menor (1 → 2) y
+        # acelera la 1 (óptimo, 4); la entregada mira la unión {1, 2, 3} y acelera la 3 (8).
+        inst = adversaria_dag()
+        self.assertEqual(heuristica_dag_guia(inst.t, inst.c, inst.d, inst.E, inst.B), (4, [1]))
+        self.assertEqual(heuristica_dag(inst.t, inst.c, inst.d, inst.E, inst.B), (8, [3]))
+
+    def test_guia_es_factible_nunca_mejor_que_el_exacto_y_corre_en_cadena(self) -> None:
+        azar = random.Random(SEMILLA)
+        for _ in range(INSTANCIAS):
+            n = azar.randint(1, 7)
+            t, c, d, E, B = dag_al_azar(azar, n)
+            traza: list = []
+            L, A = heuristica_dag_guia(t, c, d, E, B, traza)
+            self.assertLessEqual(sum(c[i - 1] for i in A), B)
+            enA = [False] + [i in A for i in range(1, n + 1)]
+            self.assertEqual(L, ruta_mas_larga(t, d, E, enA)[0])
+            self.assertGreaterEqual(L, exacto_dag(t, c, d, E, B)[0])
+            self.assertEqual(traza[-1][2], 0)
+            self.assertEqual(len(traza), len(A) + 1)
+        # Sobre una cadena el exacto coincide con la mochila de la primera entrega.
+        for _ in range(INSTANCIAS):
+            n = azar.randint(1, 8)
+            t = [azar.randint(1, 20) for _ in range(n)]
+            d = [azar.randint(0, x) for x in t]
+            c = [azar.randint(0, 10) for _ in range(n)]
+            B = azar.randint(0, sum(c))
+            E = [(i, i + 1) for i in range(1, n)]
+            self.assertEqual(exacto_dag(t, c, d, E, B)[0], sum(t) - dp_cadena(c, d, B)[n][B])
+
+    def test_medicion_ponderado_tiene_al_menos_cinco_tamanos_por_serie(self) -> None:
+        lista = casos_ponderado()
+        n_por_r = [n for algoritmo, n, r, _, _ in lista if algoritmo == "voraz_ponderado" and r == 12 and n != 200]
+        r_por_n = [r for algoritmo, n, r, _, _ in lista if algoritmo == "voraz_ponderado" and n == 200]
+        guia = [n for algoritmo, n, _, _, _ in lista if algoritmo == "heuristica_guia"]
+        for tamanos in (n_por_r, r_por_n, guia):
+            self.assertGreaterEqual(len(set(tamanos)), 5)
+
+    def test_casos_de_control_valores_de_regresion(self) -> None:
+        """Valores que salen del código sobre los archivos entregados (no son resultados de la guía)."""
+        muestra = ejecutar_caso.MUESTRAS
+        caso = ejecutar_caso.cargar(muestra / "g3_variante_1.json")
+        C = voraz_cobertura_ponderada(caso.S, caso.a, caso.r)
+        self.assertEqual([caso.candidatos[j - 1] for j in C], [f"E0{k}:completa" for k in (3, 1, 5, 9)])
+        self.assertEqual((sum(caso.a[j - 1] for j in C), cobertura_min_costo(caso.S, caso.a, caso.r)[0][-1]), (14, 13))
+        caso = ejecutar_caso.cargar(muestra / "g3_variante_2.json")
+        Bc = caso.parametros["presupuesto_conjunto_aceleracion_y_auditoria"]
+        a_estrella = cobertura_min_costo(caso.S, caso.a, caso.r)[0][-1]
+        costo_voraz = sum(caso.a[j - 1] for j in voraz_cobertura_ponderada(caso.S, caso.a, caso.r))
+        fila = dp_cadena(caso.c, caso.d, Bc)[-1]
+        self.assertEqual((Bc, a_estrella, costo_voraz, fila[Bc - a_estrella] - fila[Bc - costo_voraz]), (30, 7, 10, 4))
+        caso = ejecutar_caso.cargar(muestra / "g3_variante_3.json")
+        B = caso.parametros["presupuesto_aceleracion_B"]
+        self.assertEqual(exacto_dag(caso.t, caso.c, caso.d, caso.E, B)[0], 48)
+        self.assertEqual(heuristica_dag(caso.t, caso.c, caso.d, caso.E, B)[0], 57)
+        self.assertEqual(heuristica_dag_guia(caso.t, caso.c, caso.d, caso.E, B)[0], 57)
+        caso = ejecutar_caso.cargar(ejecutar_caso.ARCHIVO_JSON)
+        self.assertEqual(ejecutar_caso.es_cadena(len(caso.t), caso.E), True)
+        caso = ejecutar_caso.cargar(ejecutar_caso.ARCHIVO_JSON, dag_base=True)
+        B = caso.parametros["presupuesto_aceleracion_B"]
+        self.assertEqual(ejecutar_caso.cargar(ejecutar_caso.ARCHIVO_JSON, True).E, dag_base_v3().E)
+        self.assertEqual((heuristica_dag(caso.t, caso.c, caso.d, caso.E, B)[0],
+                          heuristica_dag_guia(caso.t, caso.c, caso.d, caso.E, B)[0]), (192, 192))
+
+    def test_ejecutar_caso_corre_los_casos_de_muestra_y_el_json_v1_v2(self) -> None:
+        for nombre, variante, ruta, dag_base in ejecutar_caso.CASOS:
+            if variante == "v3" and ruta == ejecutar_caso.ARCHIVO_JSON:
+                continue  # el exacto de 20 etapas tarda unos segundos; lo corre ejecutar_caso.py todos
+            lineas = ejecutar_caso.ejecutar(variante, ruta, dag_base)
+            self.assertTrue(any("Tiempo" in linea or "tiempo" in linea for linea in lineas), nombre)
 
 
 if __name__ == "__main__":

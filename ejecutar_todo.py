@@ -21,7 +21,7 @@ from pathlib import Path
 PROYECTO = Path(__file__).parent
 RESULTADOS = PROYECTO / "resultados"
 GRAFICAS = ("a_tiempo_vs_n", "b_dp_tiempo_vs_B", "c_cociente", "d_loglog", "e_semilog_fuerza_bruta",
-            "f_peor_caso_voraz", "g_dag", "h_dag_cocientes", "i_dag_razones", "j_v2_perdida", "k_v2_tiempos")
+            "f_peor_caso_voraz", "g_dag", "h_dag_cocientes", "i_dag_razones", "j_v2_perdida", "k_v2_tiempos", "l_ponderado")
 
 # (nombre, argumentos de Python, archivos que debe escribir, comienzos de las líneas que van al resumen)
 PASOS = [
@@ -31,12 +31,12 @@ PASOS = [
      ("Los dos métodos", "Con a_j = 1, el voraz")),
     ("comparar_v2", ["comparar_v2.py"], ["barrido_v2_json.csv", "sinteticas_v2.csv"], ("W <= piso", "Guardado en")),
     ("medir_ruta", ["medir_ruta.py"],  # incluye la comparación de V3 (comparar_dag.py)
-     [f"{tipo}_{grupo}.csv" for grupo in ("ruta", "peor_caso", "dag", "v2") for tipo in ("mediciones", "medianas")]
+     [f"{tipo}_{grupo}.csv" for grupo in ("ruta", "peor_caso", "dag", "v2", "ponderado") for tipo in ("mediciones", "medianas")]
      + ["razones_dag.csv"],
      ("DAG base", "  exacto    :", "  heurística:", "  media ")),
     ("graficar_ruta", ["graficar_ruta.py"],
      [f"graficas/{nombre}.png" for nombre in GRAFICAS]
-     + [f"cocientes_{grupo}.csv" for grupo in ("ruta", "peor_caso", "dag", "v2")],
+     + [f"cocientes_{grupo}.csv" for grupo in ("ruta", "peor_caso", "dag", "v2", "ponderado")],
      ("Gráficas en",)),
 ]
 

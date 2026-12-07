@@ -1692,3 +1692,164 @@ Arriba, el barrido de $r$: tiempo en escala semilogarítmica y cocientes. Abajo,
 \item Nada sobre la memoria, que no se midió.
 \item Nada sobre segundos en otra máquina. Hay una sola instancia por punto.
 \end{itemize}
+
+\subsection{V1 y V3: tiempo del voraz ponderado y de la heurística con el desempate de la guía}\label{s:7.ponderado}
+
+Se mide \code{voraz\_\allowbreak{}cobertura\_\allowbreak{}ponderada} (V1) y \code{heuristica\_\allowbreak{}dag\_\allowbreak{}guia} (V3) y se contrasta con sus $T$: $r + k(N + \sigma)$ de \ref{s:26.3} y $(k + 1)(n + m)$ de \ref{s:6.v3guia.T}. Es el mismo método de \ref{s:7.metodo}: cinco repeticiones, mediana, recolector apagado, semilla fija por tamaño y las implementaciones en Python puro (\code{python medir\_\allowbreak{}ruta.py ponderado}, que escribe \code{mediciones\_\allowbreak{}ponderado.csv} y \code{medianas\_\allowbreak{}ponderado.csv}). La cobertura es la del voraz sin costos de \ref{s:25}, con $p = 0{,}23$; los costos $a_{j}$ son uniformes en 1 a 10 (semilla \code{ponderado\_\allowbreak{}costos-\textless{}N\textgreater{}-\textless{}r\textgreater{}}); la heurística corre sobre las instancias de V3 de \ref{s:29.5} ($m = 2n$, misma semilla).
+
+\subsubsection{Qué predice la teoría}\label{s:7.ponderado.teoria}
+
+\begin{itemize}
+\item \textbf{Voraz ponderado.} $T = \Theta(r + k(N + \sigma))$ con $k = |C|$ y $\sigma = \sum |S_{j}|$. Con $r$ fijo, $\sigma$ crece como $N$ ($\sigma \approx 2{,}8N$ aquí), así que, si $k$ fuera constante, $t$ crecería con pendiente 1 frente a $N$. Pero $k$ cambia de una instancia a otra, y $T$ lo incluye: por eso se grafica contra $c\cdot T$ y no contra $N$.
+\item \textbf{Heurística de la guía.} $T = \Theta((k + 1)(n + m))$ con $m = 2n$ y $k$ proporcional a $n$ (aquí $k$ va de 40 a 1243), es decir, cuadrática en $n$: pendiente log-log cercana a 2.
+\end{itemize}
+
+\subsubsection{Voraz ponderado: barrido de $N$ (con $r = 12$)}\label{s:7.ponderado.N}
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}rrrrrr@{}}
+\toprule
+\textbf{$N$} & \textbf{$k$} & \textbf{$\sigma$} & \textbf{$T = r + k(N + \sigma)$} & \textbf{Mediana (ms)} & \textbf{$t$ / $T$ (ns)} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+400 & 3 & 1119 & 4569 & 0,277 & 60,6 \\
+800 & 4 & 2219 & 12 088 & 0,676 & 55,9 \\
+1600 & 3 & 4346 & 17 850 & 1,080 & 60,5 \\
+3200 & 3 & 8674 & 35 634 & 2,079 & 58,3 \\
+6400 & 2 & 17 649 & 48 110 & 3,263 & 67,8 \\
+12 800 & 2 & 35 357 & 96 326 & 6,363 & 66,1 \\
+\end{longtable}
+}
+
+El ajuste de $\log_{10} t$ frente a $\log_{10} N$ da pendiente $0{,}87 \pm 0{,}04$ ($R^{2} = 0{,}992$); la de $\log_{10} T$ frente a $\log_{10} N$ es 0,83. El cociente $t/T$ queda entre 55,9 y 67,8 ns (máximo sobre mínimo, 1,21).
+
+\subsubsection{Voraz ponderado: barrido de $r$ (con $N = 200$)}\label{s:7.ponderado.r}
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}rrrrrr@{}}
+\toprule
+\textbf{$r$} & \textbf{$k$} & \textbf{$\sigma$} & \textbf{$T = r + k(N + \sigma)$} & \textbf{Mediana (ms)} & \textbf{$t$ / $T$ (ns)} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+12 & 5 & 532 & 3672 & 0,204 & 55,6 \\
+24 & 7 & 1134 & 9362 & 0,401 & 42,8 \\
+48 & 6 & 2185 & 14 358 & 0,560 & 39,0 \\
+96 & 10 & 4494 & 47 036 & 1,580 & 33,6 \\
+192 & 13 & 8649 & 115 229 & 3,420 & 29,7 \\
+\end{longtable}
+}
+
+Pendiente medida $1{,}01 \pm 0{,}09$ ($R^{2} = 0{,}977$) frente a 1,23 de $T$. Aquí el cociente \textbf{no es constante}: baja de 55,6 a 29,7 ns (máximo sobre mínimo, 1,87). Con este barrido $t$ crece menos que $T$. No se investigó la causa; con una sola instancia por punto y $k$ entre 5 y 13, no se separa el efecto del $r$ del que produce el $k$ de cada instancia.
+
+\subsubsection{Heurística con el desempate de la guía ($m = 2n$)}\label{s:7.ponderado.guia}
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}rrrrrr@{}}
+\toprule
+\textbf{$n$} & \textbf{$m$} & \textbf{$k$} & \textbf{$T = (k + 1)(n + m)$} & \textbf{Mediana (ms)} & \textbf{$t$ / $T$ (ns)} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+100 & 200 & 40 & 12 300 & 3,94 & 320,3 \\
+200 & 400 & 75 & 45 600 & 14,59 & 319,9 \\
+400 & 800 & 159 & 192 000 & 64,91 & 338,1 \\
+800 & 1600 & 307 & 739 200 & 260,4 & 352,3 \\
+1600 & 3200 & 623 & 2 995 200 & 1027,8 & 343,1 \\
+3200 & 6400 & 1243 & 11 942 400 & 4085,4 & 342,1 \\
+\end{longtable}
+}
+
+Pendiente $2{,}015 \pm 0{,}014$ ($R^{2} = 0{,}9998$) frente a 1,991 de $T$; el cociente queda entre 319,9 y 352,3 ns (1,10). El costo por unidad de $T$ es de cinco a seis veces mayor que el del voraz ponderado en el barrido de $N$; una posible razón es que cada vuelta recorre varias listas, recalcula el orden topológico y arma la ruta, pero eso no se midió por separado.
+
+\subsubsection{La gráfica}\label{s:7.ponderado.grafica}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=0.35\textheight,keepaspectratio]{figuras/l_ponderado}
+\caption{(l) Voraz ponderado (V1) frente a $N$ y a $r$, y heurística con el desempate de la guía (V3) frente a $n$}
+\end{figure}
+
+\subsubsection{Qué se concluye y qué no}\label{s:7.ponderado.concl}
+
+\textbf{Se concluye, para estas instancias y esta máquina:}
+
+\begin{itemize}
+\item La heurística de la guía crece como $T = (k + 1)(n + m)$: pendiente 2,015 y cociente casi constante en seis tamaños.
+\item El voraz ponderado crece de forma compatible con $T = r + k(N + \sigma)$ en el barrido de $N$ (cociente entre 55,9 y 67,8 ns), y menos que $T$ en el barrido de $r$.
+\end{itemize}
+
+\textbf{No se concluye:}
+
+\begin{itemize}
+\item Que las mediciones prueben la cota: la prueba es la deducción de \ref{s:26.3} y de \ref{s:6.v3guia.T}.
+\item Nada sobre la constante en otra máquina, ni sobre otras distribuciones de $a_{j}$ (que no cambian el $T$ del voraz, pero sí pueden cambiar $k$).
+\item Que el voraz ponderado tenga pendiente 1 en $r$: aquí dio $1{,}01 \pm 0{,}09$, pero $T$ crece con 1,23 y el cociente baja a la mitad.
+\item Nada sobre medianas menores de 1 ms con precisión: hay una instancia por punto y cinco repeticiones.
+\end{itemize}
+
+\subsection{Casos de control de la entrega final}\label{s:7.control}
+
+\code{python ejecutar\_\allowbreak{}caso.py} corre un caso y muestra el resultado, el tiempo (mediana de cinco corridas) y la traza de cada elección; \code{python ejecutar\_\allowbreak{}caso.py todos} guarda los siete casos en \code{evidencias/}. Los algoritmos son deterministas: la semilla fija (2026) solo gobierna lo que se genera, como el DAG base. El comando de cada caso está en \code{README.md}.
+
+Se usan dos fuentes: el JSON del proyecto y los tres casos de prueba del grupo 3 (\code{datos\_\allowbreak{}muestra/}, de 10 etapas). Estos últimos traen la entrada y \textbf{no} el resultado esperado: las cifras de abajo son las que calcula el código, no se contrastan con ninguna cifra oficial. Los números de control de la guía de la segunda entrega (por ejemplo, «35 frente a 28» con $B = 4$) dependen de los datos del documento principal de esa entrega, que el equipo no recibió, y no se verificaron.
+
+\subsubsection{V1: auditoría ponderada}\label{s:7.control.v1}
+
+\begin{itemize}
+\item \textbf{JSON del proyecto} ($N = 35$, $r = 12$): el voraz elige, en este orden, E01 parcial (3, 2 categorías nuevas), E12 completa (7, 4), E13 completa (6, 3), E11 completa (6, 2) y E18 parcial (3, 1), con costo 25. El óptimo (DP sobre máscaras) cuesta $a^{*} = 24$ con E07, E17, E18 completa y E19 parcial. Cota: $\Delta = 4$, $H(4) = 2{,}083$, $H(\Delta)a^{*} = 50$; $25 \le 50$.
+\item \textbf{Muestra \code{variante\_1}} ($N = 10$, $r = 8$): el voraz elige E03 (razón $3/3 = 1$), E01 ($4/2 = 2$), E05 ($2/1 = 2$) y E09 ($5/2 = 2{,}5$), con costo 14; el óptimo cuesta $a^{*} = 13$ con E01, E05 y E06. Cota: $\Delta = 3$, $H(3) = 1{,}833$, $H(\Delta)a^{*} = 23{,}83$; $14 \le 23{,}83$.
+\end{itemize}
+
+La traza de cada elección (candidato, categorías nuevas $g_{j}$, costo $a_{j}$, razón $a_{j}/g_{j}$, categorías nuevas) sale de \code{voraz\_\allowbreak{}cobertura\_\allowbreak{}ponderada(S, a, r, traza)}. La razón elegida no disminuye de un paso al siguiente (1; 2; 2; 2,5 en la muestra), lo que verifica una prueba.
+
+\subsubsection{V2: un solo presupuesto}\label{s:7.control.v2}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Caso} & \textbf{$B_{c}$} & \textbf{$a^{*}$} & \textbf{Costo del voraz} & \textbf{Reducción con $B_{c} - a^{*}$} & \textbf{Reducción perdida} \\
+\midrule
+JSON del proyecto & 100 & 24 & 25 & 58 & 1 \\
+Muestra \code{variante\_2} & 30 & 7 & 10 & 31 & 4 \\
+\bottomrule
+\end{tabular}
+\caption{V2: la reducción perdida es $F[B_{c} - a^{*}] - F[B_{c} - a(C_{\mathrm{voraz}})]$ con $F$ la última fila de la DP de P1}
+\end{table}
+
+En la muestra, el exacto acelera E01 a E06 (reducción 31, costo 23) y audita E01 y E02 (costo 7); con la cobertura del voraz (E03, E01, E02, costo 10) quedan 20 y la mejor reducción es 27. En el JSON, el exacto acelera E03, E04, E06, E08, E12 y E16 (reducción 58, costo 76) y audita E07, E17, E18 (completas) y E19 parcial; las heurísticas «razón» y H1 dan reducciones 55 y 57.
+
+\subsubsection{V3: paralelo sin cruce}\label{s:7.control.v3}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Caso} & \textbf{$B$} & \textbf{$L$ sin acelerar} & \textbf{Exacto} & \textbf{Entregada} & \textbf{Desempate de la guía} \\
+\midrule
+JSON, cadena & 72 & 501 & 446 & 446 & 446 \\
+JSON, DAG base [D14] & 72 & 225 & 184 & 192 & 192 \\
+Muestra \code{variante\_3} & 20 & 69 & 48 & 57 & 57 \\
+\bottomrule
+\end{tabular}
+\caption{V3: duración $L$ de cada método en los casos de control}
+\end{table}
+
+\begin{itemize}
+\item \textbf{JSON sobre su cadena.} El exacto, las dos heurísticas y la mochila de la primera entrega dan $L = 446$ con $\{2, 3, 4, 6, 8, 12\}$ (costo 72), y $\sum t - \mathrm{DP}[n][B] = 501 - 55 = 446$. Las trazas se separan en el orden: en la quinta vuelta la entregada acelera la 2 y luego la 4, y la de la guía la 4 y luego la 2, porque las dos razones empatan y la 4 tiene mayor $d$.
+\item \textbf{JSON sobre el DAG base.} Las dos heurísticas dan 192 con $\{2, 4, 6, 8, 10\}$ (costo 70) frente a 184 del exacto, con $\{1, 4, 5, 6, 8, 20\}$ (costo 72). Las trazas son las de \ref{s:29.4}; la de la guía toma en cada vuelta la ruta crítica lexicográficamente menor (en la tercera, $\langle 1, 4, 5, 10, 13, 15, 19, 20\rangle$).
+\item \textbf{Muestra \code{variante\_3}} (E01 abre tres ramas: E02--E04, E05--E07 y E08--E09, que se juntan en E10). El exacto acelera E01, E02, E07 y E10 (costo 19) y obtiene 48; las dos heurísticas aceleran E02, E03, E06 y E07 (costo 17) y obtienen 57. En la traza, la heurística elige E02, E07, E03 y E06 (razones 1,60; 2,00; 1,33 y 1,29). E10, común a las tres ramas ($c = 8$, razón 1,25), cabía en la cuarta vuelta (restaban 10), pero perdió contra E06 por razón; después quedan 3 y ya no cabe. Es lo que enseña el rombo de 
+ef{s:9.1}: la razón $d/c$ mide cuánto acorta la etapa, no cuánto baja $L$.
+\end{itemize}
+
+Los tiempos del exacto con 20 etapas son de unos 2 s (una corrida), y los de las heurísticas, de 0,12 a 0,15 ms.

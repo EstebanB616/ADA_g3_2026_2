@@ -1,0 +1,13 @@
+Caso: v1 sobre entrada_G3_mochila_20_nodos .json
+Python 3.14.8; semilla 2026 (algoritmos deterministas)
+Entrada: N = 35 candidatos, r = 12 categorías, σ = 95
+Traza del voraz (elección, g_j = categorías nuevas, a_j, a_j/g_j, categorías nuevas):
+  1. E01:parcial    g = 2  a =   3  a/g =  1.500  nuevas = ['R1', 'R2']
+  2. E12:completa   g = 4  a =   7  a/g =  1.750  nuevas = ['R3', 'R7', 'R9', 'R12']
+  3. E13:completa   g = 3  a =   6  a/g =  2.000  nuevas = ['R5', 'R6', 'R11']
+  4. E11:completa   g = 2  a =   6  a/g =  3.000  nuevas = ['R4', 'R10']
+  5. E18:parcial    g = 1  a =   3  a/g =  3.000  nuevas = ['R8']
+Voraz: {E01:parcial, E12:completa, E13:completa, E11:completa, E18:parcial}  costo 25
+Óptimo (DP sobre máscaras): costo a* = 24  {E07:completa, E17:completa, E18:completa, E19:parcial}
+Garantía: Δ = 4, H(Δ) = 2.0833, H(Δ)·a* = 50.000; a(C) = 25 <= H(Δ)·a*
+Tiempo del voraz (mediana de 5): 32.5 µs

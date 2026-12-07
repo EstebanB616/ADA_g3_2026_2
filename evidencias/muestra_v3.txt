@@ -1,0 +1,21 @@
+Caso: v3 sobre g3_variante_3.json
+Python 3.14.8; semilla 2026 (algoritmos deterministas)
+Entrada: n = 10 etapas, m = 11 aristas, B = 20; duración sin acelerar L = 69
+Exacto (2^n subconjuntos): duración 48, acelerar {E01, E02, E07, E10}, costo 19; ruta crítica final E01 → E02 → E03 → E04 → E10
+  tiempo del exacto (mediana de 5): 0.0025 s
+Heurística entregada (unión de críticas): duración 57, acelerar {E02, E03, E06, E07}, costo 17; ruta crítica final E01 → E02 → E03 → E04 → E10
+  traza (L, etapas críticas, elegida, presupuesto restante):
+    1. L =  69  [E01 E02 E03 E04 E10]  elegida = E02  resto = 20
+    2. L =  65  [E01 E05 E06 E07 E10]  elegida = E07  resto = 15
+    3. L =  61  [E01 E02 E03 E04 E05 E06 E07 E10]  elegida = E03  resto = 13
+    4. L =  61  [E01 E05 E06 E07 E10]  elegida = E06  resto = 10
+    5. L =  57  [E01 E02 E03 E04 E10]  elegida = —  resto = 3
+  tiempo (mediana de 5): 0.056 ms
+Heurística con desempate de la guía: duración 57, acelerar {E02, E03, E06, E07}, costo 17; ruta crítica final E01 → E02 → E03 → E04 → E10
+  traza (L, ruta crítica lexicográfica, elegida, presupuesto restante):
+    1. L =  69  [E01 E02 E03 E04 E10]  elegida = E02  resto = 20
+    2. L =  65  [E01 E05 E06 E07 E10]  elegida = E07  resto = 15
+    3. L =  61  [E01 E02 E03 E04 E10]  elegida = E03  resto = 13
+    4. L =  61  [E01 E05 E06 E07 E10]  elegida = E06  resto = 10
+    5. L =  57  [E01 E02 E03 E04 E10]  elegida = —  resto = 3
+  tiempo (mediana de 5): 0.052 ms

@@ -976,6 +976,10 @@ $}
 
 No se puede reemplazar $H(\Delta )$ por una función menor de $\Delta $ para este algoritmo.
 
+\subsubsection{Traza de cada elección}\label{s:26.traza}
+
+\code{voraz\_\allowbreak{}cobertura\_\allowbreak{}ponderada(S, a, r, traza)} acepta una lista opcional. Si se pasa, agrega por cada elección la cuaterna $(j, g_{j}, a_{j}, \text{categorías nuevas})$, con $g_{j}$ el número de categorías nuevas que aporta el candidato $j$ en ese momento. La traza no cambia lo que el algoritmo elige (una prueba compara el resultado con y sin traza en 200 instancias al azar) ni el orden de $T$: cada elección suma a lo sumo $|S_{j}|$ operaciones más. Además, el precio $a_{j}/g_{j}$ de las elecciones sucesivas no disminuye: la razón de un candidato solo sube a medida que se cubren categorías, así que su mínimo sobre todos los candidatos es no decreciente (también lo verifica una prueba). Los casos de control de \ref{s:7.control.v1} muestran la traza completa.
+
 \subsection{V2: heurística y variante H1}\label{s:27.5}
 
 En este informe, la heurística de este pseudocódigo se llama «razón», y la variante que usa la DP en la línea 5 se llama «H1».
@@ -1429,3 +1433,83 @@ Resultado: $A = \{3\}$ y $L_{h} = 8$.
 }
 
 Da $L_{h} = 192$ con $\{2, 4, 6, 8, 10\}$, de costo 70, frente a $L^{*} = 184$. La razón es 1,043. Las etapas críticas cambian entre vueltas, como pedía [D14].
+
+\subsection{V3: heurística con el desempate de la guía}\label{s:6.v3guia}
+
+La guía de la segunda entrega fija lo que el PDF dejaba abierto en \ref{s:29.3}: entre las etapas candidatas se acelera la de mayor razón $d_{i}/c_{i}$; si empatan, la de mayor $d_{i}$ y luego la de menor índice; y si hay varias rutas críticas, \textbf{se toma la lexicográficamente menor}. Esa última frase cambia el conjunto de candidatas: ya no son todas las etapas críticas, sino solo las de una ruta. Por eso se implementó como función aparte, \code{heuristica\_\allowbreak{}dag\_\allowbreak{}guia}, y \code{heuristica\_\allowbreak{}dag} quedó sin tocar.
+
+\subsubsection{Definiciones y algoritmo}\label{s:6.v3guia.def}
+
+Una \emph{ruta crítica} es un camino que va de una etapa sin predecesoras a una etapa sin sucesoras y suma $L(A)$. El orden lexicográfico compara las sucesiones de índices de etapa. Sea $\mathrm{ini}[v]$ la mayor suma de $\theta$ sobre un camino que empieza en $v$, con $\theta[v] = t_{v} - d_{v}$ si $v \in A$ y $t_{v}$ si no (como en \ref{s:28}).
+
+{\footnotesize
+\begin{alltt}
+HEURÍSTICA-DAG-GUÍA(n, E, t, c, d, B)
+ 1  para i \ms{\leftarrow} 1 hasta n:  enA[i] \ms{\leftarrow} falso
+ 2  resto \ms{\leftarrow} B
+ 3  repetir
+ 4      (L, ruta) \ms{\leftarrow} RUTA-CRÍTICA-LEXICOGRÁFICA(n, E, t, d, enA)
+ 5      elegido \ms{\leftarrow} 0
+ 6      para cada i en ruta
+ 7          si no enA[i] y c[i] \ms{\le} resto
+ 8              si elegido = 0 o MEJOR-GUÍA(i, elegido):  elegido \ms{\leftarrow} i
+ 9      si elegido \ms{\neq} 0
+10          enA[elegido] \ms{\leftarrow} verdadero;  resto \ms{\leftarrow} resto \ms{-} c[elegido]
+11  hasta que elegido = 0
+12  devolver L y \{i : enA[i]\}
+
+MEJOR-GUÍA(i, j):
+    si c[i] = 0 y c[j] = 0:  (d[i], \ms{-}i) > (d[j], \ms{-}j)
+    si c[i] = 0 o c[j] = 0:  c[i] = 0
+    si no:  (d[i]\ms{\cdot}c[j], d[i], \ms{-}i) > (d[j]\ms{\cdot}c[i], d[j], \ms{-}j)
+
+RUTA-CRÍTICA-LEXICOGRÁFICA(n, E, t, d, enA)
+ a  calcular ini[v] para todo v, en orden topológico inverso;  L \ms{\leftarrow} max ini[v]
+ b  v \ms{\leftarrow} la menor etapa sin predecesoras con ini[v] = L;  ruta \ms{\leftarrow} [v]
+ c  mientras Adj[v] \ms{\neq} \ms{\emptyset}
+ d      v \ms{\leftarrow} el menor w en Adj[v] con ini[v] = \ms{\theta}[v] + ini[w];  agregar v a ruta
+ e  devolver L, ruta
+\end{alltt}
+}
+
+Las razones se comparan por producto cruzado (sin números de punto flotante) y el costo 0 es razón infinita, como en la heurística entregada. La traza de cada vuelta guarda $(L,$ ruta crítica, etapa elegida, resto$)$.
+
+\subsubsection{Corrección de RUTA-CRÍTICA-LEXICOGRÁFICA}\label{s:6.v3guia.corr}
+
+\textbf{Afirmación.} Con $\theta \ge 0$ (por $d_{i} \le t_{i}$), un camino $P = \langle v_{1}, \ldots, v_{s}\rangle$ de una fuente a un sumidero es crítico si y solo si $\mathrm{ini}[v_{1}] = L$ y, para cada $i < s$, $\mathrm{ini}[v_{i}] = \theta[v_{i}] + \mathrm{ini}[v_{i+1}]$.
+
+\textbf{Demostración.} $(\Leftarrow)$ Al sumar las igualdades, $\mathrm{ini}[v_{1}] = \theta[v_{1}] + \cdots + \theta[v_{s-1}] + \mathrm{ini}[v_{s}]$, y $\mathrm{ini}[v_{s}] = \theta[v_{s}]$ porque $v_{s}$ es un sumidero; luego $P$ suma $\mathrm{ini}[v_{1}] = L$. $(\Rightarrow)$ Si $P$ suma $L$, la longitud de $P$ es a lo sumo $\mathrm{ini}[v_{1}] \le L$, así que $\mathrm{ini}[v_{1}] = L$. El sufijo desde $v_{2}$ suma $L - \theta[v_{1}] = \max_{w} \mathrm{ini}[w] \ge \mathrm{ini}[v_{2}]$, y también suma a lo sumo $\mathrm{ini}[v_{2}]$; por lo tanto $\mathrm{ini}[v_{1}] = \theta[v_{1}] + \mathrm{ini}[v_{2}]$, y se repite el argumento con $v_{2}$. $\square$
+
+\textbf{Consecuencias.} (i) Como $L$ es el máximo de $\mathrm{ini}$ y $\theta \ge 0$, el máximo se alcanza en alguna fuente (si $v$ tiene un predecesor $u$, $\mathrm{ini}[u] \ge \theta[u] + \mathrm{ini}[v] \ge \mathrm{ini}[v]$), así que la línea b siempre encuentra una etapa. (ii) Mientras $v$ tenga sucesores, el máximo $\max_{w} \mathrm{ini}[w]$ se alcanza, así que la línea d siempre encuentra un $w$. (iii) Todas las rutas críticas terminan en un sumidero, y ninguna es prefijo de otra, así que la comparación lexicográfica se decide en la primera etapa donde difieren; elegir en cada paso el menor índice permitido produce, por inducción, la menor.
+
+\subsubsection{Deducción de $T$}\label{s:6.v3guia.T}
+
+Una vuelta cuesta: calcular $\mathrm{ini}$ con el orden topológico, $\Theta(n + m)$; la línea b recorre las $n$ etapas, $\Theta(n)$; la línea d recorre cada lista de adyacencia a lo sumo una vez a lo largo de toda la ruta, así que el conjunto de las líneas c–d cuesta $O(n + m)$; la selección sobre la ruta cuesta $O(n)$ (cada comparación es de tiempo constante). Cada vuelta, salvo la última, acelera una etapa nueva, así que hay $k + 1$ vueltas con $k \le n$ etapas aceleradas. Por lo tanto
+\[
+T = \Theta\bigl((k + 1)(n + m)\bigr), \qquad T = O\bigl(n(n + m)\bigr),
+\]
+la misma forma que la de \code{heuristica\_\allowbreak{}dag}. La medición está en \ref{s:7.ponderado}.
+
+\subsubsection{Sin garantía constante: un contraejemplo}\label{s:6.v3guia.contra}
+
+El desempate de la guía no remedia lo que ya fallaba en la razón $d/c$. Sea $n = 3$ con $t = (1, 2, 1)$, $c = (1, 3, 1)$, $d = (1, 2, 0)$, $E = \{(1, 2)\}$ y $B = 3$. La etapa 3 no tiene aristas, y la 1 precede a la 2. La duración sin acelerar es $L = 3$ (por $\langle 1, 2\rangle$).
+
+\begin{itemize}
+\item \textbf{La heurística} elige la 1 (razón $1/1 = 1$ frente a $2/3$), queda con $B = 2$, la etapa 2 ya no cabe y termina con $L = 2$.
+\item \textbf{El óptimo} acelera solo la 2 (costo 3) y obtiene $\langle 1, 2\rangle = 1 + 0 = 1$ y $\langle 3\rangle = 1$, es decir $L^{*} = 1$.
+\end{itemize}
+
+Es la misma falla de la heurística por razón de la mochila, dentro de una componente del grafo, y se reproduce en \code{pruebas\_\allowbreak{}ruta.py}. No se afirma nada más fuerte que «no hay cota constante demostrada»: este ejemplo da razón 2 y no se estudió cómo crece la razón con $n$.
+
+\subsubsection{Diferencias con la heurística entregada}\label{s:6.v3guia.dif}
+
+Si hay una sola ruta crítica, las candidatas coinciden: una etapa de holgura 0 está en algún camino de una fuente a un sumidero que suma $L$, y ese camino es la única ruta crítica. Lo que cambia es el desempate y, con varias rutas críticas, el conjunto de candidatas. Se ve en dos casos:
+
+\begin{itemize}
+\item \textbf{Empate de razón.} Cadena de tres etapas con $t = (10, 10, 10)$, $c = (2, 4, 2)$, $d = (1, 2, 1)$ y $B = 4$: las tres razones valen $1/2$. La entregada acelera la 1 (menor índice) y luego la 3, y obtiene $L = 28$ con $\{1, 3\}$; la de la guía acelera primero la 2 (mayor $d$), llena el presupuesto con ella sola y obtiene $L = 28$ con $\{2\}$. Aquí las duraciones coinciden y los conjuntos no.
+\item \textbf{Varias rutas críticas.} En el DAG de \ref{s:29.4} ($t = (5, 3, 3)$, $c = (3, 3, 1)$, $d = (4, 1, 2)$, $E = \{(1, 2), (1, 3)\}$, $B = 3$) las rutas $\langle 1, 2\rangle$ y $\langle 1, 3\rangle$ miden 8. La entregada mira la unión $\{1, 2, 3\}$ y acelera la 3 (razón 2), quedando en $L = 8$. La de la guía toma la ruta $\langle 1, 2\rangle$, cuyas candidatas son la 1 (razón $4/3$) y la 2 ($1/3$), acelera la 1 y obtiene $L = 4$, el óptimo.
+\end{itemize}
+
+En 3000 DAG al azar de 4 a 7 etapas (\code{python comparar\_\allowbreak{}guia.py}, semilla 2026) las dos heurísticas dieron un resultado distinto en 277 instancias; la de la guía obtuvo menor duración en 20, la entregada en 3, y alcanzaron el óptimo en 2861 y 2845 instancias. Con instancias pequeñas y un solo generador no se concluye que una domine a la otra, y el segundo punto de arriba muestra que ganar en un DAG no se traslada a otro.
+
+\textbf{Sobre una cadena} el exacto coincide con la mochila de la primera entrega: la duración óptima es $\sum t_{i} - \mathrm{DP}[n][B]$ (prueba en \code{pruebas\_\allowbreak{}ruta.py}, que lo verifica en 200 instancias al azar). Las heurísticas no tienen por qué coincidir con ella, como muestra el contraejemplo anterior, que es una cadena más un nodo suelto.

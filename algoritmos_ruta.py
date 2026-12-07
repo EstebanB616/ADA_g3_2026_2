@@ -266,12 +266,15 @@ def razon_cadena(c: list[int], d: list[int], B: int) -> tuple[list[int], int]:
     return etapas, reduccion
 
 
-def voraz_cobertura_ponderada(S: list[set[int]], a: list[int], r: int) -> list[int] | None:
+def voraz_cobertura_ponderada(S: list[set[int]], a: list[int], r: int,
+                              traza: list | None = None) -> list[int] | None:
     """Voraz de V1 (sección 26.2): elige el menor costo por categoría nueva, a_j / g_j.
 
     Compara con productos y en un empate elige el menor índice [D11]. Devuelve None si la
     instancia es infactible. Cumple a(C) <= H(Δ)·a* (sección 26.4).
     Tiempo: Θ(r + k·(N + σ)), con σ = Σ|S_j| y k = |C|.
+    Si se pasa una lista en traza, cada elección le agrega (j, g_j, a_j, categorías nuevas ordenadas);
+    la traza no cambia lo que se elige ni el tiempo asintótico.
     """
     N = len(S)
     cubierto = [False] * (r + 1)
@@ -297,10 +300,14 @@ def voraz_cobertura_ponderada(S: list[set[int]], a: list[int], r: int) -> list[i
                 g_mejor = g
                 elegido = j
         C.append(elegido)
+        nuevas = []
         for e in S[elegido - 1]:
             if not cubierto[e]:
                 cubierto[e] = True
                 faltan -= 1
+                nuevas.append(e)
+        if traza is not None:
+            traza.append((elegido, g_mejor, a[elegido - 1], sorted(nuevas)))
     return C
 
 
@@ -493,6 +500,72 @@ def heuristica_dag(t: list[int], c: list[int], d: list[int], E: list[tuple[int, 
                         elegido = i
         if traza is not None:
             traza.append((L, [i for i in range(1, n + 1) if critica[i]], elegido, resto))
+        if elegido == 0:
+            return L, [i for i in range(1, n + 1) if enA[i]]
+        enA[elegido] = True
+        resto -= c[elegido - 1]
+
+
+def ruta_critica_lexicografica(t: list[int], d: list[int], E: list[tuple[int, int]],
+                               enA: list[bool]) -> tuple[int, list[int]]:
+    """L(A) y la menor, en orden lexicográfico, de las rutas críticas (desempate de la guía de la segunda entrega).
+
+    Una ruta crítica va de una etapa sin predecesoras a una sin sucesoras y suma L(A). Se arma de a una
+    etapa: se empieza por la menor fuente v con ini[v] = L y se sigue por el menor sucesor w con
+    ini[v] = theta[v] + ini[w]. Tiempo: Θ(n + m).
+    """
+    n = len(t)
+    Adj, orden = orden_topologico(n, E)
+    theta = [0] + [t[v - 1] - d[v - 1] * enA[v] for v in range(1, n + 1)]
+    ini = [0] * (n + 1)
+    for u in reversed(orden):
+        ini[u] = theta[u] + max((ini[v] for v in Adj[u]), default=0)
+    con_predecesora = [False] * (n + 1)
+    for _, v in E:
+        con_predecesora[v] = True
+    L = max(ini[1:])
+    v = min(u for u in range(1, n + 1) if not con_predecesora[u] and ini[u] == L)
+    ruta = [v]
+    while Adj[v]:
+        v = min(w for w in Adj[v] if ini[v] == theta[v] + ini[w])
+        ruta.append(v)
+    return L, ruta
+
+
+def heuristica_dag_guia(t: list[int], c: list[int], d: list[int], E: list[tuple[int, int]],
+                        B: int, traza: list | None = None) -> tuple[int, list[int]]:
+    """Heurística de V3 con el desempate de la guía de la segunda entrega: devuelve (L obtenida, etapas).
+
+    En cada paso toma la ruta crítica lexicográficamente menor y acelera, entre sus etapas que no están
+    aceleradas y caben, la de mayor d_i / c_i (costo 0 = razón infinita); si empatan, la de mayor d_i y
+    luego la de menor índice. A diferencia de heuristica_dag, que mira la unión de todas las etapas
+    críticas, aquí solo cuentan las de una ruta. Las razones se comparan con productos, sin flotantes.
+    Tiempo: Θ((k + 1)·(n + m)). Si se pasa traza, cada paso agrega (L, ruta, elegida o 0, resto).
+    """
+    n = len(t)
+    enA = [False] * (n + 1)
+    resto = B
+    while True:
+        L, ruta = ruta_critica_lexicografica(t, d, E, enA)
+        elegido = 0
+        for i in ruta:  # la ruta no repite etapas; el primero que gana un empate total es el de menor índice
+            if enA[i] or c[i - 1] > resto:
+                continue
+            if elegido == 0:
+                elegido = i
+                continue
+            ci, cj = c[i - 1], c[elegido - 1]
+            di, dj = d[i - 1], d[elegido - 1]
+            if ci == 0 and cj == 0:
+                mejor = (di, -i) > (dj, -elegido)
+            elif ci == 0 or cj == 0:
+                mejor = ci == 0
+            else:
+                mejor = (di * cj, di, -i) > (dj * ci, dj, -elegido)
+            if mejor:
+                elegido = i
+        if traza is not None:
+            traza.append((L, ruta, elegido, resto))
         if elegido == 0:
             return L, [i for i in range(1, n + 1) if enA[i]]
         enA[elegido] = True

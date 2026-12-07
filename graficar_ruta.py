@@ -1,12 +1,14 @@
 """Proyecto Ruta: gráficas y cocientes a partir de los CSV de medir_ruta.py.
 
 Se corre con: python graficar_ruta.py
-Lee medianas_ruta.csv y mediciones_ruta.csv, guarda once PNG en la carpeta graficas/
+Lee medianas_ruta.csv y mediciones_ruta.csv, guarda doce PNG en la carpeta graficas/
 y escribe cocientes_ruta.csv con el cociente tiempo medido / T teórica de cada tamaño.
 La gráfica (f) sale de medianas_peor_caso.csv y mediciones_peor_caso.csv, con cocientes_peor_caso.csv aparte.
 Las gráficas (g) y (h), de V3, salen de medianas_dag.csv y mediciones_dag.csv, con cocientes_dag.csv aparte;
 la (i), de razones_dag.csv. La (j), de V2 (sección 31), sale de barrido_v2_json.csv, que escribe comparar_v2.py.
 La (k), de V2 (sección 33), sale de medianas_v2.csv (python medir_ruta.py v2), con cocientes_v2.csv aparte.
+La (l), del voraz ponderado de V1 (sección 26) y de la heurística de V3 con el desempate de la guía, sale de
+medianas_ponderado.csv (python medir_ruta.py ponderado), con cocientes_ponderado.csv aparte.
 
 T teórica es el término dominante de cada deducción, sin constantes:
 DP n·B (sección 16.5), voraz r + k·(N + σ) (19.3), fuerza bruta n·2^n (17.1), y en V3
@@ -35,6 +37,7 @@ from medir_ruta import (
     DP_N_CON_B_FIJO,
     DP_N_FIJO,
     FB_N,
+    PONDERADO_N,
     VORAZ_N_CON_R_FIJO,
     VORAZ_N_FIJO,
     VORAZ_R_CON_N_FIJO,
@@ -644,6 +647,62 @@ def grafica_k() -> list[list]:
     return resumen
 
 
+def grafica_l() -> list[list]:
+    """(l) Voraz ponderado (V1) y heurística con el desempate de la guía (V3): tiempo contra c·T."""
+    medianas = leer_csv("medianas_ponderado.csv")
+    mediciones = leer_csv("mediciones_ponderado.csv")
+    paneles = (("voraz_ponderado", "N", "Voraz ponderado, r = %d" % VORAZ_R_FIJO, "N", "r + k(N + σ)",
+                lambda f: int(f["r o m"]) == VORAZ_R_FIJO and int(f["n"]) in PONDERADO_N),
+               ("voraz_ponderado", "r", "Voraz ponderado, N = %d" % VORAZ_N_FIJO, "r", "r + k(N + σ)",
+                lambda f: int(f["n"]) == VORAZ_N_FIJO),
+               ("heuristica_guia", "n", "Heurística con desempate de la guía, m = 2n", "n", "(k + 1)(n + m)",
+                lambda f: True))
+    fig, ejes = plt.subplots(1, 3, figsize=(15, 4.4))
+    resumen = []
+    filas_csv = []
+    for ax, (algoritmo, variable, titulo, xlabel, nombre_t, filtro) in zip(ejes, paneles):
+        filas = [f for f in medianas if f["algoritmo"] == algoritmo and filtro(f)]
+        columna = "r o m" if variable == "r" else "n"
+        filas.sort(key=lambda f: int(f[columna]))
+        x = np.array([int(f[columna]) for f in filas], dtype=float)
+        t = np.array([float(f["mediana_segundos"]) for f in filas])
+        T = np.array([int(f["T"]) for f in filas], dtype=float)
+        for valor, f in zip(x, filas):
+            reps = [float(m["segundos"]) for m in mediciones if m["algoritmo"] == algoritmo
+                    and m["n"] == f["n"] and m["r o m"] == f["r o m"]]
+            ax.scatter(np.full(len(reps), valor), reps, s=10, color=AZUL, alpha=0.35, linewidths=0)
+        lx = np.log10(x)
+        pendiente, error, r2 = ajuste(lx, np.log10(t))
+        b = np.polyfit(lx, np.log10(t), 1)[1]
+        esperada = ajuste(lx, np.log10(T))[0]
+        ax.scatter(x, t, color=AZUL, s=36, zorder=3, label="mediana medida")
+        ax.plot(x, 10 ** (pendiente * lx + b), color=AZUL, linewidth=2,
+                label=f"ajuste: pendiente {pendiente:.2f} ± {error:.2f}")
+        ax.plot(x, np.mean(t / T) * T, color=GRIS, linewidth=1.5, linestyle="--",
+                label=f"c · ({nombre_t}): {esperada:.2f}")
+        ax.set_xscale("log")
+        ax.set_yscale("log")
+        ax.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+        marcas_en_datos(ax, x)
+        estilo(ax, titulo, f"{xlabel} (escala log)", "segundos (escala log)")
+        ax.legend(frameon=False, fontsize=8, loc="upper left")
+        cocientes = t / T * 1e9
+        resumen.append([titulo, f"{pendiente:.3f}", f"{error:.3f}", f"{r2:.4f}", f"{esperada:.3f}",
+                        " ".join(f"{q:.1f}" for q in cocientes)])
+        for f, q in zip(filas, cocientes):
+            filas_csv.append([algoritmo, variable, int(f[columna]), f["mediana_segundos"], int(f["T"]), f"{q:.2f}"])
+    fig.suptitle("(l) Voraz ponderado (V1) y heurística con el desempate de la guía (V3)", x=0.01, ha="left",
+                 color=TEXTO)
+    fig.tight_layout()
+    fig.savefig(SALIDA / "l_ponderado.png", dpi=150)
+    plt.close(fig)
+    with (CARPETA / "cocientes_ponderado.csv").open("w", newline="", encoding="utf-8") as archivo:
+        escritor = csv.writer(archivo)
+        escritor.writerow(["algoritmo", "variable", "valor", "mediana_segundos", "T", "cociente_ns"])
+        escritor.writerows(filas_csv)
+    return resumen
+
+
 def main() -> None:
     SALIDA.mkdir(exist_ok=True)
     series = armar_series()
@@ -659,6 +718,7 @@ def main() -> None:
     razones_dag = grafica_i()
     grafica_j()
     tiempos_v2 = grafica_k()
+    ponderado = grafica_l()
 
     with (CARPETA / "cocientes_ruta.csv").open("w", newline="", encoding="utf-8") as archivo:
         escritor = csv.writer(archivo)
@@ -688,8 +748,11 @@ def main() -> None:
     print("(k) V2: serie y medida")
     for fila in tiempos_v2:
         print("   ", fila)
+    print("(l) ponderado: panel, pendiente medida, error estándar, R², pendiente de T, cocientes en ns")
+    for fila in ponderado:
+        print("   ", fila)
     print(f"Gráficas en {SALIDA.name}/ y cocientes en cocientes_ruta.csv, cocientes_peor_caso.csv, "
-          f"cocientes_dag.csv y cocientes_v2.csv")
+          f"cocientes_dag.csv, cocientes_v2.csv y cocientes_ponderado.csv")
 
 
 if __name__ == "__main__":

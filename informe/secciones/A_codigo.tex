@@ -24,17 +24,20 @@ python ejecutar_todo.py
 \endhead
 \bottomrule
 \endfoot
-\code{python -m unittest pruebas\_\allowbreak{}ruta} & 80 pruebas & 2026; las de generadores y DAG usan también 1 y 3 & 8 $s$ \\
+\code{python -m unittest pruebas\_\allowbreak{}ruta} & 88 pruebas & 2026; las de generadores y DAG usan también 1 y 3 & 8 $s$ \\
 \code{python verificar\_\allowbreak{}cota.py} & Cota $H(\Delta )$ de P2 & 2026 & $< 1 s$ \\
 \code{python verificar\_\allowbreak{}cota\_\allowbreak{}ponderada.py} & Cota $H(\Delta )$ de V1 & $S_{j}$: 2026; costos: \code{cota-\textless{}distribución\textgreater{}-2026} & 1 $\min  45 s$ \\
 \code{python verificar\_\allowbreak{}mitad.py} & Garantía de $\tfrac{1}{2}$ en los dos modos del generador & 2026 & 1 $s$ \\
 \code{python comparar\_\allowbreak{}v2.py} & Pérdida de V2 en el JSON y en sintéticas & \code{v2-\textless{}qué se sortea\textgreater{}-2026} & 2 $s$ \\
 \code{python comparar\_\allowbreak{}dag.py} & Razón heurística/óptimo de V3 & 2026 & 4 $s$ \\
+\code{python comparar\_\allowbreak{}guia.py} & Las dos heurísticas de V3 y el exacto en 3000 DAG & 2026 & 1 $s$ \\
 \code{python buscar\_\allowbreak{}contraejemplo.py} & DAG donde la heurística falla & no usa: recorre todo el espacio & 4 $s$ \\
-\code{python medir\_\allowbreak{}ruta.py} & Todas las mediciones de tiempo & \code{\textless{}algoritmo\textgreater{}-\textless{}n\textgreater{}-\textless{}parámetro\textgreater{}}; V2: \code{v2\_\allowbreak{}...-\textless{}tamaño\textgreater{}-\textless{}parámetro\textgreater{}} & 2 $\min  20 s$ \\
+\code{python ejecutar\_\allowbreak{}caso.py todos} & Los siete casos de control: resultado, tiempo y traza (guarda \code{evidencias/}) & 2026; los algoritmos son deterministas & 4 $s$ \\
+\code{python medir\_\allowbreak{}ruta.py} & Todas las mediciones de tiempo & \code{\textless{}algoritmo\textgreater{}-\textless{}n\textgreater{}-\textless{}parámetro\textgreater{}}; V2: \code{v2\_\allowbreak{}...-\textless{}tamaño\textgreater{}-\textless{}parámetro\textgreater{}} & 2 $\min  55 s$ \\
 \code{python medir\_\allowbreak{}ruta.py peor} & Solo el peor caso del voraz & no usa: la familia es fija & 1 $s$ \\
 \code{python medir\_\allowbreak{}ruta.py dag} & Solo V3, con la comparación & como arriba & 1 $\min  35 s$ \\
 \code{python medir\_\allowbreak{}ruta.py v2} & Solo V2 & como arriba & 13 $s$ \\
+\code{python medir\_\allowbreak{}ruta.py ponderado} & Solo el voraz ponderado de V1 y la heurística con el desempate de la guía & como arriba; costos: \code{ponderado\_\allowbreak{}costos-\textless{}N\textgreater{}-\textless{}r\textgreater{}} & 30 $s$ \\
 \code{python comprobar\_\allowbreak{}desviaciones.py} & Desviaciones de las mediciones de P1 y P2 & las de \code{medir\_\allowbreak{}ruta.py} & 11 $s$ \\
 \code{python graficar\_\allowbreak{}ruta.py} & Gráficas y cocientes; lee los CSV anteriores & no usa & 5 $s$ \\
 \code{python generadores\_\allowbreak{}ruta.py} & Reescribe las aristas del DAG base [D14] & 2026 & $< 1 s$ \\
@@ -56,7 +59,12 @@ Un script suelto escribe en la carpeta del proyecto: \code{python medir\_\allowb
 \endfoot
 \code{algoritmos\_\allowbreak{}ruta.py} & Algoritmos exactos, voraces y heurísticas de P1, P2, V1, V2 y V3 \\
 \code{generadores\_\allowbreak{}ruta.py} & Instancias sintéticas, costos de auditoría, correlación [D15], DAG, familias adversarias y lectura del JSON \\
-\code{pruebas\_\allowbreak{}ruta.py} & Las 80 pruebas \\
+\code{pruebas\_\allowbreak{}ruta.py} & Las 88 pruebas \\
+\code{ejecutar\_\allowbreak{}caso.py} & Corre un caso de control y escribe resultado, tiempo y traza \\
+\code{comparar\_\allowbreak{}guia.py} & Comparación de las dos heurísticas de V3 \\
+\code{MANUAL\_\allowbreak{}TECNICO.md} & Manual técnico: algoritmos, estructura, formatos, ejecución y limitaciones \\
+\code{datos\_\allowbreak{}muestra/} & Casos de prueba del grupo 3 (variantes 1 a 3), sin resultados esperados \\
+\code{evidencias/} & Salida de \code{python ejecutar\_\allowbreak{}caso.py todos} \\
 \code{ejecutar\_\allowbreak{}todo.py} & Corre todo y deja los resultados en \code{resultados/} \\
 \code{rutas.py} & Carpeta de salida (variable de entorno \code{RUTA\_\allowbreak{}RESULTADOS}) \\
 \code{verificar\_\allowbreak{}cota.py} & Verificación empírica de la cota de P2 \\
@@ -74,7 +82,7 @@ Un script suelto escribe en la carpeta del proyecto: \code{python medir\_\allowb
 \end{longtable}
 }
 
-\code{ejecutar\_\allowbreak{}todo.py} deja en \code{resultados/} el resumen (\code{resumen.txt}), la salida de cada paso, 16 CSV y 11 PNG. Los CSV que no son de tiempos salen iguales en cada corrida; los de tiempos, los cocientes y las gráficas de tiempos cambian.
+\code{ejecutar\_\allowbreak{}todo.py} deja en \code{resultados/} el resumen (\code{resumen.txt}), la salida de cada paso, 19 CSV y 12 PNG. Los CSV que no son de tiempos salen iguales en cada corrida; los de tiempos, los cocientes y las gráficas de tiempos cambian.
 
 \subsection{Implementación de P1 y P2}\label{s:18}
 
@@ -371,7 +379,7 @@ def cronometrar(funcion, *argumentos) -> float:
 
 \subsection{Cómo se generan las gráficas}\label{s:25.1}
 
-\code{python graficar\_\allowbreak{}ruta.py} lee los CSV de \code{medir\_\allowbreak{}ruta.py} y guarda once PNG en la carpeta \code{graficas/}; la (j) lee \code{barrido\_\allowbreak{}v2\_\allowbreak{}json.csv}, que escribe \code{comparar\_\allowbreak{}v2.py}; la (k) lee \code{medianas\_\allowbreak{}v2.csv}, que escribe \code{python medir\_\allowbreak{}ruta.py v2}. También guarda \code{cocientes\_\allowbreak{}ruta.csv}, con el cociente de cada tamaño. Usa numpy y matplotlib.
+\code{python graficar\_\allowbreak{}ruta.py} lee los CSV de \code{medir\_\allowbreak{}ruta.py} y guarda doce PNG en la carpeta \code{graficas/}; la (l) lee \code{medianas\_\allowbreak{}ponderado.csv}, que escribe \code{python medir\_\allowbreak{}ruta.py ponderado}; la (j) lee \code{barrido\_\allowbreak{}v2\_\allowbreak{}json.csv}, que escribe \code{comparar\_\allowbreak{}v2.py}; la (k) lee \code{medianas\_\allowbreak{}v2.csv}, que escribe \code{python medir\_\allowbreak{}ruta.py v2}. También guarda \code{cocientes\_\allowbreak{}ruta.csv}, con el cociente de cada tamaño. Usa numpy y matplotlib.
 
 $T$ teórica es el término dominante de cada deducción, sin constantes: $n\cdot B$ para la DP (\ref{s:16.5}), $r + k\cdot (N + \sigma )$ para el voraz (\ref{s:19.3}) y $n\cdot 2^{n}$ para la fuerza bruta (\ref{s:17.1}).
 
@@ -476,7 +484,7 @@ Ahora están en \code{pruebas\_\allowbreak{}ruta.py}. Cada una usa la misma semi
 \end{longtable}
 }
 
-\code{python -m unittest pruebas\_\allowbreak{}ruta} corre 80 pruebas y todas pasan. También pasan en Python 3.13.7 y en una copia de la carpeta con solo el código, los dos JSON y \code{medianas\_\allowbreak{}v2.csv}.
+\code{python -m unittest pruebas\_\allowbreak{}ruta} corre 88 pruebas y todas pasan: las 80 anteriores, sin cambios, y 8 nuevas (clase \code{PruebasEntregaFinal}). También pasaron en Python 3.13.7 antes de la entrega final; con los cambios de la entrega final solo se corrieron en 3.14.8.
 
 \subsection{Qué cambió en el código}\label{s:35.3}
 
@@ -486,4 +494,14 @@ Ahora están en \code{pruebas\_\allowbreak{}ruta.py}. Cada una usa la misma semi
 \item \code{v3\_\allowbreak{}exacto} y \code{v3\_\allowbreak{}heuristica} son otros nombres de \code{exacto\_\allowbreak{}dag} y \code{heuristica\_\allowbreak{}dag}, las mismas funciones.
 \item \code{rutas.py} permite cambiar la carpeta de salida. Sin la variable \code{RUTA\_\allowbreak{}RESULTADOS}, cada script escribe donde siempre.
 \item Después de los cambios se volvieron a correr las pruebas que ya existían, y pasan. La salida de \code{verificar\_\allowbreak{}cota.py} es la misma.
+\end{itemize}
+
+\subsection{Entrega final: qué se agregó}\label{s:A.final}
+
+\begin{itemize}
+\item \code{voraz\_\allowbreak{}cobertura\_\allowbreak{}ponderada} recibe un parámetro opcional \code{traza}. Sin él hace lo mismo que antes; se agregaron líneas dentro del bucle, ninguna se quitó, y se volvieron a correr las 80 pruebas anteriores, que pasan (\ref{s:26.traza}).
+\item \code{ruta\_\allowbreak{}critica\_\allowbreak{}lexicografica} y \code{heuristica\_\allowbreak{}dag\_\allowbreak{}guia} son nuevas: el desempate de la guía como función aparte (\ref{s:6.v3guia}). \code{heuristica\_\allowbreak{}dag} no se modificó.
+\item \code{ejecutar\_\allowbreak{}caso.py} y \code{comparar\_\allowbreak{}guia.py} son nuevos, igual que \code{datos\_\allowbreak{}muestra/}, \code{evidencias/} y \code{MANUAL\_\allowbreak{}TECNICO.md}.
+\item \code{medir\_\allowbreak{}ruta.py} tiene el modo \code{ponderado}, y \code{graficar\_\allowbreak{}ruta.py} la gráfica (l) y \code{cocientes\_\allowbreak{}ponderado.csv} (\ref{s:7.ponderado}). \code{ejecutar\_\allowbreak{}todo.py} los incluye.
+\item Los comentarios del código citan «sección N» con la numeración del documento de trabajo anterior al informe; el apartado 8 de \code{MANUAL\_\allowbreak{}TECNICO.md} la convierte a la de este PDF.
 \end{itemize}

@@ -1,0 +1,12 @@
+Caso: v2 sobre entrada_G3_mochila_20_nodos .json
+Python 3.14.8; semilla 2026 (algoritmos deterministas)
+Entrada: n = 20 etapas, N = 35 candidatos, r = 12, B = 100
+Cobertura mínima: costo a* = 24  {E07:completa, E17:completa, E18:completa, E19:parcial}; queda 76 para acelerar
+Cobertura del voraz: costo 25  {E01:parcial, E12:completa, E13:completa, E11:completa, E18:parcial}; queda 75 para acelerar
+Última fila de la DP de P1 (reducción máxima con presupuesto b): F[76] = 58 con la cobertura mínima
+  F[75] = 57 con la cobertura del voraz
+Reducción de tiempo que se pierde si la cobertura la hace el voraz: 1
+exacto  : acelerar {E03, E04, E06, E08, E12, E16} (reducción 58, costo 76); auditar {E07:completa, E17:completa, E18:completa, E19:parcial} (costo 24)
+razón   : acelerar {E02, E03, E04, E06, E08, E12} (reducción 55, costo 72); auditar {E01:parcial, E11:completa, E12:completa, E13:completa, E18:parcial} (costo 25)
+H1 (DP) : acelerar {E02, E03, E04, E06, E08, E10} (reducción 57, costo 75); auditar {E01:parcial, E11:completa, E12:completa, E13:completa, E18:parcial} (costo 25)
+Tiempo del exacto (mediana de 5): 3.304 ms

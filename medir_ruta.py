@@ -8,6 +8,8 @@ El experimento de V3 (sección 29.5) va aparte: python medir_ruta.py dag
 escribe mediciones_dag.csv y medianas_dag.csv y, con comparar_dag.py, razones_dag.csv.
 El tiempo del exacto de V2 (sección 33) va aparte: python medir_ruta.py v2
 escribe mediciones_v2.csv y medianas_v2.csv.
+El voraz ponderado de V1 y la heurística de V3 con el desempate de la guía (segunda entrega) van aparte:
+python medir_ruta.py ponderado escribe mediciones_ponderado.csv y medianas_ponderado.csv.
 
 Se miden las mismas implementaciones en Python puro que se analizaron, sin vectorizar,
 para que las curvas se puedan comparar con los T(n) deducidos.
@@ -29,10 +31,12 @@ from algoritmos_ruta import (
     exacto_dag,
     fuerza_bruta_cadena,
     heuristica_dag,
+    heuristica_dag_guia,
     ruta_mas_larga,
     v2_exacto,
     voraz_cobertura,
     voraz_cobertura_conteos,
+    voraz_cobertura_ponderada,
 )
 import comparar_dag
 from generadores_ruta import (
@@ -63,6 +67,9 @@ PEOR_R = [16, 32, 64, 128, 256]  # peor_caso_voraz(r / 2), así que N = 2r
 DAG_N_EXACTO = [10, 12, 14, 16, 18, 20, 22]  # m = 2n
 DAG_N_HEURISTICA = [100, 200, 400, 800, 1600, 3200]  # m = 2n
 DAG_N_RUTA = [1000, 2000, 4000, 8000, 16000, 32000]  # m = 3n
+PONDERADO_N = [400, 800, 1600, 3200, 6400, 12800]   # con r = VORAZ_R_FIJO
+PONDERADO_R = [12, 24, 48, 96, 192]                  # con N = VORAZ_N_FIJO
+PONDERADO_A_MAXIMO = 10                              # costos de auditoría uniformes en 1..10
 V2_ETAPAS = 50                          # n, las mismas etapas en todos los puntos
 V2_CANDIDATOS = 40                      # N
 V2_R = [8, 10, 12, 14, 16, 18]          # con B_c = V2_BC_FIJO
@@ -80,6 +87,8 @@ ARCHIVO_MEDICIONES_DAG = CARPETA / "mediciones_dag.csv"
 ARCHIVO_MEDIANAS_DAG = CARPETA / "medianas_dag.csv"
 ARCHIVO_MEDICIONES_V2 = CARPETA / "mediciones_v2.csv"
 ARCHIVO_MEDIANAS_V2 = CARPETA / "medianas_v2.csv"
+ARCHIVO_MEDICIONES_PONDERADO = CARPETA / "mediciones_ponderado.csv"
+ARCHIVO_MEDIANAS_PONDERADO = CARPETA / "medianas_ponderado.csv"
 
 
 def semilla(algoritmo: str, n: int, parametro: int) -> random.Random:
@@ -284,10 +293,65 @@ def medir_v2() -> None:
     print(f"\nGuardado en {ARCHIVO_MEDICIONES_V2.name} y {ARCHIVO_MEDIANAS_V2.name}")
 
 
+def casos_ponderado() -> list[tuple[str, int, int, object, tuple]]:
+    """(algoritmo, n, r o m, función, argumentos): V1 ponderado en dos barridos y la heurística de la guía en V3.
+
+    El voraz ponderado usa la misma cobertura que el voraz sin costos (sección 19) y costos de
+    auditoría uniformes en 1..PONDERADO_A_MAXIMO. La heurística de la guía corre sobre las mismas
+    instancias de V3 que heuristica_dag (misma semilla), así que sus tiempos son comparables.
+    """
+    lista = []
+    for n, r in [(n, VORAZ_R_FIJO) for n in PONDERADO_N] + [(VORAZ_N_FIJO, r) for r in PONDERADO_R]:
+        inst = generar_cobertura(n, r, P_COBERTURA, semilla("voraz_cobertura", n, r))
+        a = costos_independientes(n, semilla("ponderado_costos", n, r), PONDERADO_A_MAXIMO)
+        lista.append(("voraz_ponderado", n, r, voraz_cobertura_ponderada, (inst.S, a, r)))
+    for n in DAG_N_HEURISTICA:
+        m = 2 * n
+        inst = generar_dag(n, m, semilla("heuristica_dag", n, m))
+        lista.append(("heuristica_guia", n, m, heuristica_dag_guia, (inst.t, inst.c, inst.d, inst.E, inst.B)))
+    return lista
+
+
+def medir_ponderado() -> None:
+    """V1 ponderado y la heurística de la guía: tiempo, k, σ (o m) y la T dominante de cada caso.
+
+    T es r + k·(N + σ) para el voraz ponderado (sección 26) y (k + 1)·(n + m) para la heurística
+    de V3 (sección 29), con k = |C| o k = etapas aceleradas.
+    """
+    filas = []
+    medianas = []
+    for algoritmo, n, parametro, funcion, argumentos in casos_ponderado():
+        tiempos = []
+        for repeticion in range(1, REPETICIONES + 1):
+            segundos, resultado = cronometrar(funcion, *argumentos)
+            tiempos.append(segundos)
+            filas.append([algoritmo, n, parametro, repeticion, f"{segundos:.6f}"])
+        mediana = statistics.median(tiempos)
+        if algoritmo == "voraz_ponderado":
+            k, tamano = len(resultado), sum(len(s) for s in argumentos[0])
+            T = parametro + k * (n + tamano)
+        else:
+            k, tamano = len(resultado[1]), parametro
+            T = (k + 1) * (n + tamano)
+        medianas.append([algoritmo, n, parametro, REPETICIONES, f"{mediana:.6f}", k, tamano, T])
+        print(f"{algoritmo:16} n = {n:6}  r o m = {parametro:6}  mediana = {mediana:.4f} s  k = {k}  "
+              f"σ o m = {tamano}  T = {T}", flush=True)
+
+    with ARCHIVO_MEDICIONES_PONDERADO.open("w", newline="", encoding="utf-8") as archivo:
+        escritor = csv.writer(archivo)
+        escritor.writerow(["algoritmo", "n", "r o m", "repeticion", "segundos"])
+        escritor.writerows(filas)
+    with ARCHIVO_MEDIANAS_PONDERADO.open("w", newline="", encoding="utf-8") as archivo:
+        escritor = csv.writer(archivo)
+        escritor.writerow(["algoritmo", "n", "r o m", "repeticiones", "mediana_segundos", "k", "sigma_o_m", "T"])
+        escritor.writerows(medianas)
+    print(f"\nGuardado en {ARCHIVO_MEDICIONES_PONDERADO.name} y {ARCHIVO_MEDIANAS_PONDERADO.name}")
+
+
 def main() -> None:
     modo = sys.argv[1:]
-    if modo not in ([], ["peor"], ["dag"], ["v2"]):
-        sys.exit("Uso: python medir_ruta.py [peor | dag | v2]")
+    if modo not in ([], ["peor"], ["dag"], ["v2"], ["ponderado"]):
+        sys.exit("Uso: python medir_ruta.py [peor | dag | v2 | ponderado]")
     print(f"Python {platform.python_version()} en {platform.platform()}, {platform.processor()}")
     if not modo:
         medir(casos(), ARCHIVO_MEDICIONES, ARCHIVO_MEDIANAS)
@@ -297,6 +361,8 @@ def main() -> None:
         medir_dag()
     if modo in ([], ["v2"]):
         medir_v2()
+    if modo in ([], ["ponderado"]):
+        medir_ponderado()
 
 
 if __name__ == "__main__":

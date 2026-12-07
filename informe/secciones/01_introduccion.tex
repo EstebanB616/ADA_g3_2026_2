@@ -21,3 +21,24 @@ El enunciado oficial «Proyecto-2026B», que prevalece sobre la versión Word [D
 \subsection{Organización del informe}\label{s:intro:organizacion}
 
 La sección \ref{s:sec:modelo} fija el modelo y la notación, y la sección \ref{s:2} reúne los supuestos y las decisiones. La sección \ref{s:sec:dureza} trata la NP-dureza; la sección \ref{s:sec:exactos}, los algoritmos exactos; la sección \ref{s:sec:aprox}, los aproximados y las heurísticas. La sección \ref{s:sec:validacion} contiene la validación experimental, la sección \ref{s:sec:conclusiones} las conclusiones y limitaciones, y la sección \ref{s:sec:referencias} las referencias. Los anexos \ref{s:anexo:codigo}, \ref{s:anexo:valores} y \ref{s:anexo:guia} tienen el código y cómo reproducirlo, los valores de control del JSON y la guía de sustentación.
+
+\subsection{Resumen por pieza}\label{s:intro:piezas}
+
+Por cada pieza del grupo 3: el tamaño de la entrada, el tiempo deducido, la garantía o el contraejemplo, y dónde está la medición.
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.07\linewidth}>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}p{0.18\linewidth}@{}}
+\toprule
+\textbf{Pieza} & \textbf{Entrada} & \textbf{$T(n)$} & \textbf{Garantía o contraejemplo} & \textbf{Medición} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+V1 & $N$ candidatos, $r$ categorías, $\sigma = \sum |S_{j}|$ (\ref{s:26.1}) & Voraz $\Theta(r + k(N + \sigma))$ (\ref{s:26.3}); DP sobre máscaras $\Theta(2^{r} + \sigma + \alpha N)$ (\ref{s:v1exacto}) & $a(C) \le H(\Delta)\,a^{*}$ (\ref{s:26.4}); familia que la alcanza & \ref{s:7.ponderado} y \ref{s:21} \\
+V2 & $n$ etapas, $N$ candidatos, $r$, $B_{c}$ (\ref{s:27.1}) & Exacto $\Theta(2^{r} + \sigma + \alpha N + n(B_{c} - a^{*} + 1))$ (\ref{s:27}) & Separación: basta gastar $a^{*}$ en auditoría (\ref{s:27}); pérdida si la hace el voraz (\ref{s:30}) & \ref{s:33} y \ref{s:31} \\
+V3 & $n$ etapas, $m$ aristas, $B$ (\ref{s:28.1}) & Ruta más larga $O(n + m)$ (\ref{s:28}); exacto $\Theta(n\,2^{n} + F(n + m))$ (\ref{s:29}); heurística $\Theta((k + 1)(n + m))$ (\ref{s:6.v3guia.T}) & Sin garantía constante: contraejemplos de \ref{s:29.4} y \ref{s:6.v3guia.contra} & \ref{s:29.5} y \ref{s:7.ponderado} \\
+\end{longtable}
+}
+
+Los casos de control con resultado, tiempo y traza están en \ref{s:7.control}, y el código y el comando de cada uno, en el anexo \ref{s:anexo:codigo} y en el \code{README.md}.
