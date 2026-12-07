@@ -2,11 +2,11 @@
 
 \section{Código y cómo reproducirlo}\label{s:anexo:codigo}\label{s:35}
 
-Todo el código está en la carpeta del proyecto. El archivo \code{README.md} da la versión mínima de Python (3.10), los requisitos, el comando de cada script, sus semillas, sus tiempos, los archivos que escribe y la máquina donde se midió. numpy y matplotlib solo se usan para las gráficas.
+El repositorio se organiza en carpetas: \code{codigo/} (los \code{.py}), \code{datos/} (el JSON del proyecto, el DAG base y \code{muestras/}), \code{evidencias/}, \code{csv\_\allowbreak{}informe/} (los CSV que cita este informe), \code{informe/} y \code{resultados/} (lo que escribe \code{ejecutar\_\allowbreak{}todo.py}, que no se sube). El archivo \code{README.md} da la versión mínima de Python (3.10), los requisitos, el comando de cada script, sus semillas, sus tiempos, los archivos que escribe y la máquina donde se midió. numpy y matplotlib solo se usan para las gráficas.
 
 \subsection{Requisitos y comandos}\label{s:A.comandos}
 
-Python 3.10 o posterior. El mínimo sale de lo que usa el código (\code{int.bit\_\allowbreak{}count} y las anotaciones \code{X \textbar{} None}). Probado en 3.14.8 (todo) y en 3.13.7 (las pruebas y \code{verificar\_\allowbreak{}cota.py}). No se probó en 3.10, 3.11 ni 3.12. numpy y matplotlib solo se usan para las gráficas. Los comandos se corren desde la carpeta del proyecto.
+Python 3.10 o posterior. El mínimo sale de lo que usa el código (\code{int.bit\_\allowbreak{}count} y las anotaciones \code{X \textbar{} None}). Probado en 3.14.8 (todo) y en 3.13.7 (las pruebas y \code{verificar\_\allowbreak{}cota.py}). No se probó en 3.10, 3.11 ni 3.12. numpy y matplotlib solo se usan para las gráficas. Los comandos se corren desde la carpeta \code{codigo/}.
 
 {\footnotesize
 \begin{alltt}
@@ -44,7 +44,7 @@ python ejecutar_todo.py
 \end{longtable}
 }
 
-Un script suelto escribe en la carpeta del proyecto: \code{python medir\_\allowbreak{}ruta.py} sobrescribe los tiempos que cita este informe. \code{ejecutar\_\allowbreak{}todo.py} no los toca.
+Un script suelto escribe en \code{csv\_\allowbreak{}informe/}: \code{python medir\_\allowbreak{}ruta.py} sobrescribe los tiempos que cita este informe. \code{ejecutar\_\allowbreak{}todo.py} no los toca.
 
 \subsection{Archivos}\label{s:A.archivos}
 
@@ -63,7 +63,7 @@ Un script suelto escribe en la carpeta del proyecto: \code{python medir\_\allowb
 \code{ejecutar\_\allowbreak{}caso.py} & Corre un caso de control y escribe resultado, tiempo y traza \\
 \code{comparar\_\allowbreak{}guia.py} & Comparación de las dos heurísticas de V3 \\
 \code{MANUAL\_\allowbreak{}TECNICO.md} & Manual técnico: algoritmos, estructura, formatos, ejecución y limitaciones \\
-\code{datos\_\allowbreak{}muestra/} & Casos de prueba del grupo 3 (variantes 1 a 3), sin resultados esperados \\
+\code{datos/muestras/} & Casos de prueba del grupo 3 (variantes 1 a 3), sin resultados esperados \\
 \code{evidencias/} & Salida de \code{python ejecutar\_\allowbreak{}caso.py todos} \\
 \code{ejecutar\_\allowbreak{}todo.py} & Corre todo y deja los resultados en \code{resultados/} \\
 \code{rutas.py} & Carpeta de salida (variable de entorno \code{RUTA\_\allowbreak{}RESULTADOS}) \\
@@ -76,8 +76,8 @@ Un script suelto escribe en la carpeta del proyecto: \code{python medir\_\allowb
 \code{medir\_\allowbreak{}ruta.py} & Mediciones de tiempo \\
 \code{comprobar\_\allowbreak{}desviaciones.py} & Comprobación de las dos desviaciones de las mediciones \\
 \code{graficar\_\allowbreak{}ruta.py} & Gráficas y cocientes \\
-\code{entrada\_\allowbreak{}G3\_\allowbreak{}mochila\_\allowbreak{}20\_\allowbreak{}nodos .json} & Instancia del proyecto (el nombre lleva un espacio antes de \code{.json}) \\
-\code{dag\_\allowbreak{}v3\_\allowbreak{}base.json} & Aristas del DAG base de V3 \\
+\code{datos/entrada\_\allowbreak{}G3\_\allowbreak{}mochila\_\allowbreak{}20\_\allowbreak{}nodos .json} & Instancia del proyecto (el nombre lleva un espacio antes de \code{.json}) \\
+\code{datos/dag\_\allowbreak{}v3\_\allowbreak{}base.json} & Aristas del DAG base de V3 \\
 \code{requirements.txt} & numpy y matplotlib \\
 \end{longtable}
 }
@@ -501,7 +501,7 @@ Ahora están en \code{pruebas\_\allowbreak{}ruta.py}. Cada una usa la misma semi
 \begin{itemize}
 \item \code{voraz\_\allowbreak{}cobertura\_\allowbreak{}ponderada} recibe un parámetro opcional \code{traza}. Sin él hace lo mismo que antes; se agregaron líneas dentro del bucle, ninguna se quitó, y se volvieron a correr las 80 pruebas anteriores, que pasan (\ref{s:26.traza}).
 \item \code{ruta\_\allowbreak{}critica\_\allowbreak{}lexicografica} y \code{heuristica\_\allowbreak{}dag\_\allowbreak{}guia} son nuevas: el desempate de la guía como función aparte (\ref{s:6.v3guia}). \code{heuristica\_\allowbreak{}dag} no se modificó.
-\item \code{ejecutar\_\allowbreak{}caso.py} y \code{comparar\_\allowbreak{}guia.py} son nuevos, igual que \code{datos\_\allowbreak{}muestra/}, \code{evidencias/} y \code{MANUAL\_\allowbreak{}TECNICO.md}.
+\item \code{ejecutar\_\allowbreak{}caso.py} y \code{comparar\_\allowbreak{}guia.py} son nuevos, igual que \code{datos/muestras/}, \code{evidencias/} y \code{MANUAL\_\allowbreak{}TECNICO.md}.
 \item \code{medir\_\allowbreak{}ruta.py} tiene el modo \code{ponderado}, y \code{graficar\_\allowbreak{}ruta.py} la gráfica (l) y \code{cocientes\_\allowbreak{}ponderado.csv} (\ref{s:7.ponderado}). \code{ejecutar\_\allowbreak{}todo.py} los incluye.
 \item Los comentarios del código citan «sección N» con la numeración del documento de trabajo anterior al informe; el apartado 8 de \code{MANUAL\_\allowbreak{}TECNICO.md} la convierte a la de este PDF.
 \end{itemize}

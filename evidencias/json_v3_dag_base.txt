@@ -2,7 +2,7 @@ Caso: v3 sobre entrada_G3_mochila_20_nodos .json con las aristas de dag_v3_base.
 Python 3.14.8; semilla 2026 (algoritmos deterministas)
 Entrada: n = 20 etapas, m = 40 aristas, B = 72; duración sin acelerar L = 225
 Exacto (2^n subconjuntos): duración 184, acelerar {E01, E04, E05, E06, E08, E20}, costo 72; ruta crítica final E01 → E02 → E05 → E10 → E13 → E15 → E19 → E20
-  tiempo del exacto (una corrida): 2.0054 s
+  tiempo del exacto (una corrida): 1.9368 s
 Heurística entregada (unión de críticas): duración 192, acelerar {E02, E04, E06, E08, E10}, costo 70; ruta crítica final E01 → E04 → E05 → E09 → E11 → E16 → E18 → E20
   traza (L, etapas críticas, elegida, presupuesto restante):
     1. L = 225  [E01 E04 E06 E08 E11 E16 E18 E20]  elegida = E06  resto = 72
@@ -11,7 +11,7 @@ Heurística entregada (unión de críticas): duración 192, acelerar {E02, E04, 
     4. L = 202  [E01 E02 E05 E10 E13 E15 E16 E18 E19 E20]  elegida = E02  resto = 26
     5. L = 196  [E01 E04 E05 E10 E13 E15 E16 E18 E19 E20]  elegida = E10  resto = 14
     6. L = 192  [E01 E04 E05 E09 E11 E16 E18 E20]  elegida = —  resto = 2
-  tiempo (mediana de 5): 0.145 ms
+  tiempo (mediana de 5): 0.150 ms
 Heurística con desempate de la guía: duración 192, acelerar {E02, E04, E06, E08, E10}, costo 70; ruta crítica final E01 → E04 → E05 → E09 → E11 → E16 → E18 → E20
   traza (L, ruta crítica lexicográfica, elegida, presupuesto restante):
     1. L = 225  [E01 E04 E06 E08 E11 E16 E18 E20]  elegida = E06  resto = 72

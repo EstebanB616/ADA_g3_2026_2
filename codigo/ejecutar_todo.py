@@ -1,9 +1,9 @@
 """Proyecto Ruta: corre las pruebas, las verificaciones, los experimentos, las mediciones y las gráficas.
 
-Se corre con: python ejecutar_todo.py
-Todo queda en la carpeta resultados/: los CSV, las gráficas en resultados/graficas/, la salida de cada
-paso en un .txt y el resumen en resultados/resumen.txt. Los CSV y las gráficas de la carpeta del
-proyecto, que son los que cita el documento, no se tocan.
+Se corre con: python ejecutar_todo.py (desde codigo/, o con la ruta: python codigo/ejecutar_todo.py)
+Todo queda en la carpeta resultados/ de la raíz del repositorio: los CSV, las gráficas en resultados/graficas/,
+la salida de cada paso en un .txt y el resumen en resultados/resumen.txt. Los CSV de csv_informe/, que son los
+que cita el documento, no se tocan.
 
 Las mediciones de tiempo cambian de una corrida a otra: conviene no usar el equipo mientras corre.
 Si un paso falla, se detiene ahí. Los pasos son independientes del directorio desde donde se llame.
@@ -18,8 +18,8 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-PROYECTO = Path(__file__).parent
-RESULTADOS = PROYECTO / "resultados"
+CODIGO = Path(__file__).parent
+RESULTADOS = CODIGO.parent / "resultados"
 GRAFICAS = ("a_tiempo_vs_n", "b_dp_tiempo_vs_B", "c_cociente", "d_loglog", "e_semilog_fuerza_bruta",
             "f_peor_caso_voraz", "g_dag", "h_dag_cocientes", "i_dag_razones", "j_v2_perdida", "k_v2_tiempos", "l_ponderado")
 
@@ -45,14 +45,14 @@ def correr(nombre: str, argumentos: list[str], archivos: list[str], claves: tupl
     """Corre un paso, guarda su salida y comprueba que escribió sus archivos en esta corrida."""
     entorno = dict(os.environ, PYTHONUTF8="1", PYTHONUNBUFFERED="1")
     entorno.pop("RUTA_RESULTADOS", None)
-    if nombre != "pruebas":  # las pruebas no escriben nada y leen medianas_v2.csv de la carpeta del proyecto
+    if nombre != "pruebas":  # las pruebas no escriben nada y leen medianas_v2.csv de csv_informe/
         entorno["RUTA_RESULTADOS"] = str(RESULTADOS)
     registro = RESULTADOS / f"{nombre}.txt"
     marca = RESULTADOS / ".inicio"  # su fecha es la del comienzo del paso, según el mismo sistema de archivos
     marca.touch()
     inicio = time.perf_counter()
     with registro.open("w", encoding="utf-8") as salida:
-        codigo = subprocess.run([sys.executable, *argumentos], cwd=PROYECTO, env=entorno,
+        codigo = subprocess.run([sys.executable, *argumentos], cwd=CODIGO, env=entorno,
                                 stdout=salida, stderr=subprocess.STDOUT).returncode
     segundos = time.perf_counter() - inicio
     lineas = registro.read_text(encoding="utf-8", errors="replace").splitlines()

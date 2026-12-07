@@ -13,8 +13,9 @@ from pathlib import Path
 
 # Modo "correlada" [D15]: d_i / c_i del JSON está entre 2/3 y 0,80.
 RANGO_RHO = (0.67, 0.80)
-ARCHIVO_JSON = Path(__file__).parent / "entrada_G3_mochila_20_nodos .json"
-ARCHIVO_DAG_BASE = Path(__file__).parent / "dag_v3_base.json"  # aristas del DAG base [D14]
+DATOS = Path(__file__).parent.parent / "datos"
+ARCHIVO_JSON = DATOS / "entrada_G3_mochila_20_nodos .json"
+ARCHIVO_DAG_BASE = DATOS / "dag_v3_base.json"  # aristas del DAG base [D14]
 SEMILLA_DAG_BASE = 2026
 ANCHOS_DAG_BASE = (1, 3, 3, 3, 3, 3, 3, 1)  # etapas por capa, con las etapas del JSON en orden
 M_DAG_BASE = 40  # m = 2n

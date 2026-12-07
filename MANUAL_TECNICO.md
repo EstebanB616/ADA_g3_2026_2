@@ -33,10 +33,23 @@ queda incluida en el mismo repositorio.
 pip install -r requirements.txt
 ```
 
-Los comandos se corren desde la carpeta del proyecto. Para redirigir la salida de un script a un archivo en
+**Los comandos se corren desde la carpeta `codigo/`** (`cd codigo`); también funcionan desde otra carpeta con la
+ruta delante (`python codigo/ejecutar_caso.py ...`). Para redirigir la salida de un script a un archivo en
 Windows, define antes `$env:PYTHONUTF8 = "1"`.
 
-## 3. Estructura del código
+## 3. Estructura del repositorio y del código
+
+```text
+codigo/        los .py
+datos/         entrada_G3_mochila_20_nodos .json, dag_v3_base.json y muestras/ (g3_variante_1 a 3)
+evidencias/    salida de ejecutar_caso.py todos (resultado, tiempo y traza de cada caso)
+csv_informe/   CSV de tiempos y de experimentos que cita el informe
+informe/       informe.tex, secciones/, figuras/, informe.pdf
+resultados/    salida de ejecutar_todo.py (no se sube)
+```
+
+Todos los módulos de la tabla siguiente están en `codigo/`. `rutas.py` define las carpetas (`DATOS`,
+`CSV_INFORME`) y la carpeta de salida de los CSV, que `RUTA_RESULTADOS` puede cambiar.
 
 | Módulo | Responsabilidad |
 | --- | --- |
@@ -138,7 +151,7 @@ duración es L(A). El orden lexicográfico compara las secuencias de índices de
   `riesgos_cubiertos_auditoria_completa`: no es otra interacción.
 - Las categorías son `R<k>` (con o sin cero a la izquierda); el código usa el entero k, de 1 a r.
 - `flujo` son las aristas origen → destino. El JSON del proyecto trae una cadena; el DAG base de V3 [D14] está en
-  `dag_v3_base.json` (opción `--dag-base`).
+  `datos/dag_v3_base.json` (opción `--dag-base`).
 - `ejecutar_caso.cargar` no valida el archivo: supone ids únicos, enteros y 0 ≤ d_i ≤ t_i. Un ciclo en `flujo`
   lanza `ValueError`; un id que no existe, `KeyError`.
 
@@ -166,11 +179,13 @@ las heurísticas de V3, una línea por paso: L, etapas críticas (o ruta crític
 ## 6. Cómo ejecutar
 
 1. Pruebas: `python -m unittest pruebas_ruta` (88 pruebas, unos 8 s).
-2. Un caso: `python ejecutar_caso.py v1|v2|v3 ARCHIVO.json [--dag-base] [--sin-exacto]`.
-3. Los siete casos de control a la vez: `python ejecutar_caso.py todos` (unos 4 s; escribe `evidencias/`).
+2. Un caso: `python ejecutar_caso.py v1|v2|v3 ARCHIVO.json [--dag-base] [--sin-exacto]`. El archivo se busca por
+   nombre en `datos/` y en `datos/muestras/` (el JSON del proyecto lleva un espacio antes de `.json`: va entre
+   comillas).
+3. Los siete casos de control a la vez: `python ejecutar_caso.py todos` (unos 4 s; escribe `evidencias/` en la raíz del repositorio).
 4. Mediciones: `python medir_ruta.py` (todo) o por modo: `peor`, `dag`, `v2`, `ponderado`.
 5. Gráficas: `python graficar_ruta.py` (lee los CSV de tiempos).
-6. Todo junto, sin tocar los archivos que cita el informe: `python ejecutar_todo.py` (deja `resultados/`).
+6. Todo junto, sin tocar los archivos que cita el informe: `python ejecutar_todo.py` (deja `resultados/` en la raíz).
 
 La semilla es 2026 (`SEMILLA` en `ejecutar_caso.py`). Los algoritmos de la entrega son deterministas, así que
 el resultado de un caso no depende de ella: la semilla gobierna solo lo que se genera (el DAG base, las
@@ -185,7 +200,7 @@ instancias de las mediciones). Los tiempos sí cambian de una corrida a otra.
 - **Sin garantía en V3.** Las dos heurísticas de V3 pueden quedar lejos del óptimo; no hay cota constante
   (§6.9). El desempate de la guía cambia qué etapa se elige, no esa propiedad.
 - **V2 heurística.** Devuelve `None` si el voraz gasta más que B_c aunque exista solución.
-- **Datos de prueba.** Los casos de la carpeta `datos_muestra/` traen sus entradas pero **no sus resultados
+- **Datos de prueba.** Los casos de la carpeta `datos/muestras/` traen sus entradas pero **no sus resultados
   esperados**. Los valores que muestra la evidencia (por ejemplo, voraz de costo 14 contra a\* = 13 en
   `g3_variante_1`) son los que calcula el código y las pruebas los fijan como regresión; no se comparan con
   ninguna cifra oficial.

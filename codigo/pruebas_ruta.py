@@ -77,7 +77,7 @@ import ejecutar_caso
 
 SEMILLA = 2026
 INSTANCIAS = 200
-ARCHIVO_JSON = Path(__file__).parent / "entrada_G3_mochila_20_nodos .json"
+ARCHIVO_JSON = Path(__file__).parent.parent / "datos" / "entrada_G3_mochila_20_nodos .json"
 
 
 class PruebasP1(unittest.TestCase):

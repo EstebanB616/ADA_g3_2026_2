@@ -8,6 +8,18 @@ La descripción del código, de los formatos de entrada y salida y de sus límit
 código y algunas celdas de este README citan «sección N» con la numeración del documento de trabajo anterior al
 informe; el apartado 8 del manual la convierte a la del PDF.
 
+## Estructura del repositorio
+
+```text
+codigo/        los .py: algoritmos, generadores, pruebas, mediciones, gráficas y ejecutar_caso.py
+datos/         entrada_G3_mochila_20_nodos .json, dag_v3_base.json y muestras/ (casos de prueba del grupo 3)
+evidencias/    resultado, tiempo y traza de cada caso de control (salida de ejecutar_caso.py todos)
+csv_informe/   los CSV de tiempos y de experimentos que cita el informe
+informe/       informe.tex, secciones/, figuras/ e informe.pdf
+resultados/    lo que escribe ejecutar_todo.py (no se sube al repositorio)
+README.md, MANUAL_TECNICO.md, requirements.txt
+```
+
 ## Requisitos
 
 - **Python 3.10 o posterior.** El mínimo sale de lo que usa el código (`int.bit_count` y las anotaciones
@@ -20,26 +32,28 @@ informe; el apartado 8 del manual la convierte a la del PDF.
 pip install -r requirements.txt
 ```
 
-Los comandos se corren desde la carpeta del proyecto.
+**Los comandos se corren desde la carpeta `codigo/`** (`cd codigo`). También funcionan desde otra carpeta si se
+antepone la ruta (`python codigo/ejecutar_caso.py ...`).
 
 ## Casos de control (evidencia: resultado, tiempo y traza)
 
 `ejecutar_caso.py` corre un caso y muestra el resultado, el tiempo (mediana de 5 corridas) y la traza. La
 semilla es 2026; los algoritmos son deterministas, así que el resultado no depende de ella. Se corre desde
-la carpeta del proyecto (el JSON del proyecto lleva un espacio antes de `.json`, por eso va entre comillas).
+`codigo/`. Los archivos se buscan por nombre en `datos/` y en `datos/muestras/`. El JSON del proyecto lleva un
+espacio antes de `.json`, por eso va entre comillas.
 
 | Caso | Comando | Evidencia guardada |
 | --- | --- | --- |
-| JSON del proyecto, V1 (auditoría ponderada) | `python ejecutar_caso.py v1 "entrada_G3_mochila_20_nodos .json"` | `evidencias/json_v1.txt` |
+| JSON del proyecto, V1 (auditoría ponderada) | `python ejecutar_caso.py v1 "entrada_G3_mochila_20_nodos .json"` | `evidencias/json_v1.txt` (en la raíz del repositorio) |
 | JSON del proyecto, V2 (presupuesto conjunto) | `python ejecutar_caso.py v2 "entrada_G3_mochila_20_nodos .json"` | `evidencias/json_v2.txt` |
 | JSON del proyecto, V3 sobre su cadena | `python ejecutar_caso.py v3 "entrada_G3_mochila_20_nodos .json"` | `evidencias/json_v3_cadena.txt` |
 | JSON del proyecto, V3 sobre el DAG base [D14] | `python ejecutar_caso.py v3 "entrada_G3_mochila_20_nodos .json" --dag-base` | `evidencias/json_v3_dag_base.txt` |
-| Muestra `g3/variante_1` (V1) | `python ejecutar_caso.py v1 datos_muestra/g3_variante_1.json` | `evidencias/muestra_v1.txt` |
-| Muestra `g3/variante_2` (V2) | `python ejecutar_caso.py v2 datos_muestra/g3_variante_2.json` | `evidencias/muestra_v2.txt` |
-| Muestra `g3/variante_3` (V3) | `python ejecutar_caso.py v3 datos_muestra/g3_variante_3.json` | `evidencias/muestra_v3.txt` |
+| Muestra `g3/variante_1` (V1) | `python ejecutar_caso.py v1 g3_variante_1.json` | `evidencias/muestra_v1.txt` |
+| Muestra `g3/variante_2` (V2) | `python ejecutar_caso.py v2 g3_variante_2.json` | `evidencias/muestra_v2.txt` |
+| Muestra `g3/variante_3` (V3) | `python ejecutar_caso.py v3 g3_variante_3.json` | `evidencias/muestra_v3.txt` |
 | Los siete a la vez | `python ejecutar_caso.py todos` | los siete `.txt` (unos 4 s en total) |
 
-Con `--sin-exacto`, V3 omite el exacto (con 20 etapas tarda unos 2 s). Los tres archivos de `datos_muestra/` son
+Con `--sin-exacto`, V3 omite el exacto (con 20 etapas tarda unos 2 s). Los tres archivos de `datos/muestras/` son
 los casos de prueba del grupo 3 (variantes 1 a 3; la 4, del grafo con ramas cruzadas, es solo para equipos de
 tres). Traen la entrada pero no el resultado esperado: las cifras de la evidencia son las que calcula el código.
 Los números de control de la guía de la segunda entrega (por ejemplo, 35 contra 28 con B = 4) dependen de datos
@@ -53,7 +67,7 @@ python ejecutar_todo.py
 
 Corre, en este orden: las pruebas, `verificar_cota.py`, `verificar_cota_ponderada.py`, `comparar_v2.py`,
 `medir_ruta.py` (que incluye la comparación de V3 y el modo `ponderado`) y `graficar_ruta.py`. Tarda unos
-**5 min** (298 s) en la máquina de abajo. Todo queda en `resultados/`. Si un paso falla, se detiene.
+**5 min** (298 s) en la máquina de abajo. Todo queda en `resultados/`, en la raíz del repositorio. Si un paso falla, se detiene.
 
 No incluye `ejecutar_caso.py`, `verificar_mitad.py`, `buscar_contraejemplo.py` ni `comprobar_desviaciones.py`,
 que se corren aparte.
@@ -80,9 +94,9 @@ Los tiempos son aproximados, de la máquina de abajo.
 | `python ejecutar_caso.py todos` | Los siete casos de control con resultado, tiempo y traza | 2026 (sin azar en los algoritmos) | 4 s | `evidencias/*.txt` |
 | `python comprobar_desviaciones.py` | Desviaciones de 25.4; lee `medianas_ruta.csv` | las de `medir_ruta.py` | 11 s | nada |
 | `python graficar_ruta.py` | Gráficas y cocientes; lee los CSV anteriores | no usa | 5 s | `graficas/*.png` y 5 CSV de cocientes |
-| `python generadores_ruta.py` | Reescribe las aristas del DAG base [D14] | 2026 | < 1 s | `dag_v3_base.json` |
+| `python generadores_ruta.py` | Reescribe las aristas del DAG base [D14] | 2026 | < 1 s | `datos/dag_v3_base.json` |
 
-**Cuidado:** un script suelto escribe en la carpeta del proyecto. Los CSV de tiempos y las gráficas que
+**Cuidado:** un script suelto escribe en `csv_informe/`. Los CSV de tiempos y las gráficas que
 están ahí son los que cita el documento, y `python medir_ruta.py` los sobrescribe con tiempos nuevos.
 `ejecutar_todo.py` no los toca.
 
@@ -94,12 +108,14 @@ $env:PYTHONUTF8 = "1"
 
 ## Archivos
 
+Los `.py` están en `codigo/`; los CSV que cita el informe, en `csv_informe/`.
+
 | Archivo | Contenido |
 | --- | --- |
 | `MANUAL_TECNICO.md` | Manual técnico: algoritmos, estructura del código, formatos, ejecución y limitaciones |
 | `algoritmos_ruta.py` | Algoritmos exactos, voraces y heurísticas de P1, P2, V1, V2 y V3 (`v3_exacto` y `v3_heuristica` son `exacto_dag` y `heuristica_dag`; `heuristica_dag_guia` es la heurística con el desempate de la guía) |
 | `ejecutar_caso.py` | Corre un caso de control y escribe resultado, tiempo y traza |
-| `datos_muestra/` | Los casos de prueba del grupo 3 (variantes 1 a 3), sin resultados esperados |
+| `datos/muestras/` | Los casos de prueba del grupo 3 (variantes 1 a 3), sin resultados esperados |
 | `evidencias/` | Salida de `python ejecutar_caso.py todos` |
 | `generadores_ruta.py` | Instancias sintéticas, costos de auditoría, correlación [D15], DAG, familias adversarias y lectura del JSON |
 | `pruebas_ruta.py` | Las 88 pruebas, incluidas las comprobaciones que reproducen cifras del documento |
@@ -115,11 +131,11 @@ $env:PYTHONUTF8 = "1"
 | `medir_ruta.py` | Mediciones de tiempo |
 | `comprobar_desviaciones.py` | Comprobación de las dos desviaciones de las mediciones |
 | `graficar_ruta.py` | Gráficas y cocientes |
-| `entrada_G3_mochila_20_nodos .json` | Instancia del proyecto (el nombre lleva un espacio antes de `.json`) |
-| `dag_v3_base.json` | Aristas del DAG base de V3 |
+| `datos/entrada_G3_mochila_20_nodos .json` | Instancia del proyecto (el nombre lleva un espacio antes de `.json`) |
+| `datos/dag_v3_base.json` | Aristas del DAG base de V3 |
 | `requirements.txt` | numpy y matplotlib, para las gráficas |
 
-Para las pruebas deben estar en la carpeta del proyecto los dos JSON, `datos_muestra/` y `medianas_v2.csv`.
+Para las pruebas deben estar los dos JSON de `datos/`, `datos/muestras/` y `csv_informe/medianas_v2.csv`.
 
 ## Salidas de `ejecutar_todo.py` (en `resultados/`)
 
@@ -162,4 +178,4 @@ de tiempos cambian.
 | Energía | conectado a la corriente, plan «Equilibrado» |
 
 Los algoritmos corren en un solo hilo. En la corrida del 4 de diciembre de 2026, las medianas mayores que
-1 ms quedaron entre 0,82 y 1,11 veces las que están guardadas en la carpeta del proyecto.
+1 ms quedaron entre 0,82 y 1,11 veces las que están guardadas en `csv_informe/`.

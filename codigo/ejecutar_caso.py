@@ -7,7 +7,9 @@ Uso:
     python ejecutar_caso.py v3 ARCHIVO.json --dag-base   V3 con las aristas de dag_v3_base.json [D14]
     python ejecutar_caso.py todos                    los siete casos de control; guarda evidencias/*.txt
 
-ARCHIVO.json tiene el formato del JSON del proyecto (parametros, flujo, categorias_riesgo, etapas).
+ARCHIVO.json tiene el formato del JSON del proyecto (parametros, flujo, categorias_riesgo, etapas). Si la ruta no
+existe tal cual, se busca por nombre en datos/ y en datos/muestras/, así que funciona desde cualquier carpeta:
+    python ejecutar_caso.py v1 "entrada_G3_mochila_20_nodos .json"     python ejecutar_caso.py v2 g3_variante_2.json
 Con la opción --sin-exacto, V3 omite el exacto (es O(2^n·(n + m)) y con 20 etapas tarda unos segundos).
 
 Los algoritmos son deterministas: no usan azar, así que el resultado no depende de la semilla.
@@ -43,11 +45,12 @@ from algoritmos_ruta import (
 
 SEMILLA = 2026
 REPETICIONES = 5
-PROYECTO = Path(__file__).parent
-ARCHIVO_JSON = PROYECTO / "entrada_G3_mochila_20_nodos .json"
-ARCHIVO_DAG_BASE = PROYECTO / "dag_v3_base.json"
-MUESTRAS = PROYECTO / "datos_muestra"
-EVIDENCIAS = PROYECTO / "evidencias"
+RAIZ = Path(__file__).parent.parent
+DATOS = RAIZ / "datos"
+ARCHIVO_JSON = DATOS / "entrada_G3_mochila_20_nodos .json"
+ARCHIVO_DAG_BASE = DATOS / "dag_v3_base.json"
+MUESTRAS = DATOS / "muestras"
+EVIDENCIAS = RAIZ / "evidencias"
 # (nombre, variante, archivo, ¿DAG base?)
 CASOS = [
     ("json_v1", "v1", ARCHIVO_JSON, False),
@@ -99,6 +102,14 @@ def cargar(ruta: Path, dag_base: bool = False) -> Caso:
         len(datos["categorias_riesgo"]),
         datos["parametros"],
     )
+
+
+def resolver(ruta: str) -> Path:
+    """La ruta tal cual si existe; si no, el archivo con ese nombre en datos/ o en datos/muestras/."""
+    for candidata in (Path(ruta), DATOS / ruta, MUESTRAS / ruta):
+        if candidata.is_file():
+            return candidata
+    raise SystemExit(f"No se encontró {ruta!r} (ni en datos/ ni en datos/muestras/)")
 
 
 def mediana_tiempo(funcion, *argumentos) -> tuple[float, object]:
@@ -259,7 +270,7 @@ def main() -> int:
     if len(posicionales) != 2 or posicionales[0] not in ("v1", "v2", "v3") or opciones - {"--dag-base", "--sin-exacto"}:
         print(__doc__)
         return 2
-    print("\n".join(ejecutar(posicionales[0], Path(posicionales[1]), "--dag-base" in opciones,
+    print("\n".join(ejecutar(posicionales[0], resolver(posicionales[1]), "--dag-base" in opciones,
                               "--sin-exacto" not in opciones)))
     return 0
 

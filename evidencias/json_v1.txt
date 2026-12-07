@@ -10,4 +10,4 @@ Traza del voraz (elección, g_j = categorías nuevas, a_j, a_j/g_j, categorías 
 Voraz: {E01:parcial, E12:completa, E13:completa, E11:completa, E18:parcial}  costo 25
 Óptimo (DP sobre máscaras): costo a* = 24  {E07:completa, E17:completa, E18:completa, E19:parcial}
 Garantía: Δ = 4, H(Δ) = 2.0833, H(Δ)·a* = 50.000; a(C) = 25 <= H(Δ)·a*
-Tiempo del voraz (mediana de 5): 32.5 µs
+Tiempo del voraz (mediana de 5): 34.8 µs

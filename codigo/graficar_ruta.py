@@ -1,7 +1,7 @@
 """Proyecto Ruta: gráficas y cocientes a partir de los CSV de medir_ruta.py.
 
 Se corre con: python graficar_ruta.py
-Lee medianas_ruta.csv y mediciones_ruta.csv, guarda doce PNG en la carpeta graficas/
+Lee medianas_ruta.csv y mediciones_ruta.csv, guarda doce PNG en la carpeta graficas/ (dentro de csv_informe/)
 y escribe cocientes_ruta.csv con el cociente tiempo medido / T teórica de cada tamaño.
 La gráfica (f) sale de medianas_peor_caso.csv y mediciones_peor_caso.csv, con cocientes_peor_caso.csv aparte.
 Las gráficas (g) y (h), de V3, salen de medianas_dag.csv y mediciones_dag.csv, con cocientes_dag.csv aparte;

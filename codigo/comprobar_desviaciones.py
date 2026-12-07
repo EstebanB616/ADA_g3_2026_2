@@ -11,6 +11,7 @@ import statistics
 from algoritmos_ruta import dp_cadena, dp_cadena_1d
 from generadores_ruta import generar_cadena, generar_cobertura
 from medir_ruta import P_COBERTURA, cronometrar, semilla
+from rutas import SALIDA
 
 B = 1000
 
@@ -60,7 +61,7 @@ def voraz_conteo_exacto(S: list[set[int]], r: int) -> tuple[int, int]:
 
 def main() -> None:
     medianas = {(f["algoritmo"], int(f["n"]), int(f["B o r"])): float(f["mediana_segundos"])
-                for f in csv.DictReader(open("medianas_ruta.csv", encoding="utf-8"))}
+                for f in csv.DictReader(open(SALIDA / "medianas_ruta.csv", encoding="utf-8"))}
 
     print(f"1. DP con B = {B}: ns por celda en una corrida nueva, y conteo exacto con los tiempos del CSV")
     for n in (100, 400, 1600, 3200):

@@ -9,4 +9,4 @@ Reducción de tiempo que se pierde si la cobertura la hace el voraz: 1
 exacto  : acelerar {E03, E04, E06, E08, E12, E16} (reducción 58, costo 76); auditar {E07:completa, E17:completa, E18:completa, E19:parcial} (costo 24)
 razón   : acelerar {E02, E03, E04, E06, E08, E12} (reducción 55, costo 72); auditar {E01:parcial, E11:completa, E12:completa, E13:completa, E18:parcial} (costo 25)
 H1 (DP) : acelerar {E02, E03, E04, E06, E08, E10} (reducción 57, costo 75); auditar {E01:parcial, E11:completa, E12:completa, E13:completa, E18:parcial} (costo 25)
-Tiempo del exacto (mediana de 5): 3.304 ms
+Tiempo del exacto (mediana de 5): 3.307 ms
