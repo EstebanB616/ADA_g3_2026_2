@@ -53,6 +53,10 @@ espacio antes de `.json`, por eso va entre comillas.
 | Muestra `g3/variante_3` (V3) | `python ejecutar_caso.py v3 g3_variante_3.json` | `evidencias/muestra_v3.txt` |
 | Los siete a la vez | `python ejecutar_caso.py todos` | los siete `.txt` (unos 4 s en total) |
 
+Para un archivo nuevo (por ejemplo, los datos que entrega el curso) basta `python ejecutar_caso.py auto ARCHIVO.json`:
+corre la variante que el archivo declara en `parametros.variante` (las tres si no la declara), muestra el
+resultado y guarda el log de cada una en `logs/<archivo>_<variante>.txt` (carpeta que no se sube al repositorio).
+
 Con `--sin-exacto`, V3 omite el exacto (con 20 etapas tarda unos 2 s). Los tres archivos de `datos/muestras/` son
 los casos de prueba del grupo 3 (variantes 1 a 3; la 4, del grafo con ramas cruzadas, es solo para equipos de
 tres). Traen la entrada pero no el resultado esperado: las cifras de la evidencia son las que calcula el código.

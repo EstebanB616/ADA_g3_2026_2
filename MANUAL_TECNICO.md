@@ -183,6 +183,9 @@ las heurísticas de V3, una línea por paso: L, etapas críticas (o ruta crític
    nombre en `datos/` y en `datos/muestras/` (el JSON del proyecto lleva un espacio antes de `.json`: va entre
    comillas).
 3. Los siete casos de control a la vez: `python ejecutar_caso.py todos` (unos 4 s; escribe `evidencias/` en la raíz del repositorio).
+4. Un archivo nuevo, con la variante que él mismo declara en `parametros.variante` (o las tres si no la declara):
+   `python ejecutar_caso.py auto ARCHIVO.json`. Muestra el resultado y guarda un log por variante en `logs/`
+   (carpeta que no se sube al repositorio). Si falta un campo que una variante necesita, el log lo dice.
 4. Mediciones: `python medir_ruta.py` (todo) o por modo: `peor`, `dag`, `v2`, `ponderado`.
 5. Gráficas: `python graficar_ruta.py` (lee los CSV de tiempos).
 6. Todo junto, sin tocar los archivos que cita el informe: `python ejecutar_todo.py` (deja `resultados/` en la raíz).

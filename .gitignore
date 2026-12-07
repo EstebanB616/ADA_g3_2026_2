@@ -9,3 +9,4 @@ graficas/
 *.out
 *.toc
 *.synctex.gz
+logs/

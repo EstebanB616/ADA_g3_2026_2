@@ -6,6 +6,8 @@ Uso:
     python ejecutar_caso.py v3 ARCHIVO.json          paralelo sin cruce (V3), con el «flujo» del archivo
     python ejecutar_caso.py v3 ARCHIVO.json --dag-base   V3 con las aristas de dag_v3_base.json [D14]
     python ejecutar_caso.py todos                    los siete casos de control; guarda evidencias/*.txt
+    python ejecutar_caso.py auto ARCHIVO.json        la variante que dice parametros.variante (o las tres si no
+                                                     la dice); muestra el resultado y guarda logs/<archivo>_<variante>.txt
 
 ARCHIVO.json tiene el formato del JSON del proyecto (parametros, flujo, categorias_riesgo, etapas). Si la ruta no
 existe tal cual, se busca por nombre en datos/ y en datos/muestras/, así que funciona desde cualquier carpeta:
@@ -51,6 +53,9 @@ ARCHIVO_JSON = DATOS / "entrada_G3_mochila_20_nodos .json"
 ARCHIVO_DAG_BASE = DATOS / "dag_v3_base.json"
 MUESTRAS = DATOS / "muestras"
 EVIDENCIAS = RAIZ / "evidencias"
+LOGS = RAIZ / "logs"
+# Lo que dice parametros.variante en los archivos del grupo 3 -> variante que se corre
+VARIANTES = {"auditoria_ponderada": "v1", "presupuesto_conjunto": "v2", "paralelo_sin_cruce": "v3"}
 # (nombre, variante, archivo, ¿DAG base?)
 CASOS = [
     ("json_v1", "v1", ARCHIVO_JSON, False),
@@ -255,6 +260,19 @@ def ejecutar(variante: str, ruta: Path, dag_base: bool = False, con_exacto: bool
     return salida
 
 
+def auto(ruta: Path) -> None:
+    """Corre la variante que dice el archivo (las tres si no la dice) y guarda un log por variante en logs/."""
+    variante = VARIANTES.get(json.loads(ruta.read_text(encoding="utf-8"))["parametros"].get("variante"))
+    LOGS.mkdir(exist_ok=True)
+    for v in ([variante] if variante else ["v1", "v2", "v3"]):
+        try:
+            texto = "\n".join(ejecutar(v, ruta)) + "\n"
+        except KeyError as error:  # falta un campo de entrada que esa variante necesita
+            texto = f"No se pudo correr {v} sobre {ruta.name}: falta el campo {error}\n"
+        (LOGS / f"{ruta.stem.strip()}_{v}.txt").write_text(texto, encoding="utf-8")
+        print(f"== {v} (guardado en logs/{ruta.stem.strip()}_{v}.txt)\n{texto}")
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     argumentos = sys.argv[1:]
@@ -264,6 +282,9 @@ def main() -> int:
             texto = "\n".join(ejecutar(variante, ruta, dag_base)) + "\n"
             (EVIDENCIAS / f"{nombre}.txt").write_text(texto, encoding="utf-8")
             print(f"== {nombre} (guardado en evidencias/{nombre}.txt)\n{texto}")
+        return 0
+    if len(argumentos) == 2 and argumentos[0] == "auto":
+        auto(resolver(argumentos[1]))
         return 0
     opciones = {a for a in argumentos if a.startswith("--")}
     posicionales = [a for a in argumentos if not a.startswith("--")]
