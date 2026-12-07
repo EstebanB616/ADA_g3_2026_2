@@ -167,6 +167,19 @@ def caso_v2(caso: Caso, salida: list[str]) -> None:
     Bc = caso.parametros["presupuesto_conjunto_aceleracion_y_auditoria"]
     etapas, nombres = caso.etapas, caso.candidatos
     salida.append(f"Entrada: n = {len(c)} etapas, N = {len(S)} candidatos, r = {r}, B = {Bc}")
+    if r > 22:  # sin óptimo: la DP de máscaras necesita 2^r posiciones
+        for nombre, con_dp in (("razón", False), ("H1 (DP)", True)):
+            solucion = v2_heuristica(c, d, S, a, r, Bc, con_dp=con_dp)
+            if solucion is None:
+                salida.append(f"{nombre:8}: sin solución")
+                continue
+            es, cs = solucion
+            reduccion = sum(d[i - 1] for i in es)
+            salida.append(f"{nombre:8}: acelerar {con_nombres(es, etapas)} (reducción {reduccion}, costo "
+                          f"{sum(c[i - 1] for i in es)}); auditar {con_nombres(cs, nombres)} (costo "
+                          f"{sum(a[j - 1] for j in cs)}); duración {sum(caso.t) - reduccion}")
+        return
+
     f, padre = cobertura_min_costo(S, a, r)
     a_estrella = f[-1]
     if a_estrella > Bc:

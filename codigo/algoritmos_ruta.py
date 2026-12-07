@@ -362,25 +362,98 @@ def v2_exacto(c: list[int], d: list[int], S: list[set[int]], a: list[int], r: in
     return recuperar_etapas(dp_cadena(c, d, resto), c, resto), recuperar_cobertura(padre)
 
 
+def v2_heuristica_regla1(c: list[int], d: list[int], S: list[set[int]], a: list[int], r: int, Bc: int,
+                  con_dp: bool = False) -> tuple[list[int], list[int]] | None:
+    """V2 con la REGLA 1: armado el plan, cambiar una etapa o una interacción si la duración baja."""
+    C = voraz_cobertura_ponderada(S, a, r)
+    if C is None or sum(a[j - 1] for j in C) > Bc:
+        return None
+    todas = set(range(1, r + 1))
+
+    def acelerar(resto):
+        if con_dp:
+            return recuperar_etapas(dp_cadena(c, d, resto), c, resto)
+        return razon_cadena(c, d, resto)[0]
+
+    etapas = acelerar(Bc - sum(a[j - 1] for j in C))
+    mejoro = True
+    while mejoro:
+        mejoro = False
+        reduccion = sum(d[i - 1] for i in etapas)
+        libre = Bc - sum(a[j - 1] for j in C) - sum(c[i - 1] for i in etapas)
+        # a) cambiar una etapa acelerada por otra
+        for sale, entra in ((x, y) for x in etapas for y in range(1, len(c) + 1) if y not in etapas):
+            if c[entra - 1] - c[sale - 1] <= libre and d[entra - 1] > d[sale - 1]:
+                etapas = sorted([i for i in etapas if i != sale] + [entra])
+                mejoro = True
+                break
+        if mejoro:
+            continue
+        # b) cambiar una interacción auditada por otra y volver a acelerar con lo que sobra
+        for sale, entra in ((x, y) for x in C for y in range(1, len(S) + 1) if y not in C):
+            nueva = [j for j in C if j != sale] + [entra]
+            resto = Bc - sum(a[j - 1] for j in nueva)
+            if resto >= 0 and todas <= set().union(*(S[j - 1] for j in nueva)):
+                otras = acelerar(resto)
+                if sum(d[i - 1] for i in otras) > reduccion:
+                    C, etapas, mejoro = nueva, otras, True
+                    break
+    print("Regla 1: reducción final", sum(d[i - 1] for i in etapas), "con auditoría de costo", sum(a[j - 1] for j in C))
+    return etapas, sorted(C)
+
+def v2_heuristica_regla2(c: list[int], d: list[int], S: list[set[int]], a: list[int], r: int, Bc: int,
+                  con_dp: bool = False) -> tuple[list[int], list[int]] | None:
+    """V2 con la REGLA 2: dos costos de auditoría; se acelera con lo que sobra de cada uno; gana la menor duración."""
+    primera = voraz_cobertura_ponderada(S, a, r)
+    if primera is None:
+        return None
+    # Segunda cobertura: el voraz sin una de sus propias elecciones; se toma la más barata de esas.
+    otras = []
+    for x in primera:
+        C = voraz_cobertura_ponderada([set() if j == x else s for j, s in enumerate(S, 1)], a, r)
+        if C is not None and sorted(C) != sorted(primera):
+            otras.append(C)
+    coberturas = [primera]
+    if otras:
+        coberturas.append(min(otras, key=lambda C: sum(a[j - 1] for j in C)))
+    mejor = None
+    for C in coberturas:
+        resto = Bc - sum(a[j - 1] for j in C)
+        if resto < 0:
+            continue
+        if con_dp:
+            etapas = recuperar_etapas(dp_cadena(c, d, resto), c, resto)
+        else:
+            etapas = razon_cadena(c, d, resto)[0]
+        reduccion = sum(d[i - 1] for i in etapas)
+        print("Regla 2: auditoría de costo", Bc - resto, "-> reducción", reduccion)
+        if mejor is None or reduccion > mejor[0]:
+            mejor = (reduccion, etapas, sorted(C))
+    return None if mejor is None else (mejor[1], mejor[2])
+
 def v2_heuristica(c: list[int], d: list[int], S: list[set[int]], a: list[int], r: int, Bc: int,
                   con_dp: bool = False) -> tuple[list[int], list[int]] | None:
-    """Heurística de V2 (sección 27.5): cobertura voraz y después P1 con lo que sobra.
-
-    con_dp = False usa razon_cadena; con_dp = True es la variante H1, con la DP.
-    Devuelve (etapas, candidatos), o None si es infactible o si no encuentra solución porque el
-    voraz gasta más que Bc (en ese caso puede existir una).
-    """
+    """V2 con la REGLA 3: etapas en dos mitades; cada una se acelera con lo que sobra de auditar."""
     C = voraz_cobertura_ponderada(S, a, r)
-    if C is None:
+    if C is None or sum(a[j - 1] for j in C) > Bc:
         return None
     resto = Bc - sum(a[j - 1] for j in C)
-    if resto < 0:
-        return None
-    if con_dp:
-        etapas = recuperar_etapas(dp_cadena(c, d, resto), c, resto)
-    else:
-        etapas = razon_cadena(c, d, resto)[0]
-    return etapas, sorted(C)
+    n = len(c)
+    mejor = None
+    for grupo in (range(1, n // 2 + 1), range(n // 2 + 1, n + 1)):
+        cg = [c[i - 1] for i in grupo]
+        dg = [d[i - 1] for i in grupo]
+        if con_dp:
+            elegidas = recuperar_etapas(dp_cadena(cg, dg, resto), cg, resto)
+        else:
+            elegidas = razon_cadena(cg, dg, resto)[0]
+        etapas = [grupo[k - 1] for k in elegidas]  # volver a la numeración original
+        reduccion = sum(d[i - 1] for i in etapas)
+        print("Regla 3: etapas", grupo.start, "a", grupo.stop - 1, "-> reducción", reduccion)
+        if mejor is None or reduccion > mejor[0]:
+            mejor = (reduccion, etapas)
+    return mejor[1], sorted(C)
+
 
 
 def orden_topologico(n: int, E: list[tuple[int, int]]) -> tuple[list[list[int]], list[int]]:
